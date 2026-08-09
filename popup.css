@@ -1,0 +1,783 @@
+/* ============================================================================
+   FocusGuard — popup.css
+   Self-contained stylesheet for the toolbar popup (does NOT depend on
+   options.css). Also styles the gate UI that FG.ui injects into this
+   document at runtime: password modal, typing challenge, toasts.
+   Target: Firefox / Zen >= 115  →  :has() is used only as progressive
+   enhancement, guarded by @supports.
+   ========================================================================= */
+
+:root {
+  /* — surface ramp — */
+  --fg-bg: #090b10;
+  --fg-bg-2: #0d1017;
+  --fg-surface: rgba(255, 255, 255, 0.045);
+  --fg-surface-2: rgba(255, 255, 255, 0.028);
+  --fg-surface-3: rgba(255, 255, 255, 0.075);
+  --fg-hairline: rgba(255, 255, 255, 0.075);
+  --fg-hairline-2: rgba(255, 255, 255, 0.115);
+  --fg-hairline-3: rgba(255, 255, 255, 0.17);
+
+  /* — ink — */
+  --fg-text: #e8ebf3;
+  --fg-text-2: #b9c0d0;
+  --fg-muted: #8b93a7;
+  --fg-muted-2: #6f7789;
+
+  /* — accents — */
+  --fg-accent: #6b8dff;
+  --fg-accent-line: rgba(150, 175, 255, 0.42);
+  --fg-ok: #45d9a0;
+  --fg-warn: #ffb020;
+  --fg-warn-ink: #ffd28a;
+  --fg-danger: #ff6b6b;
+  --fg-ring: #8aa5ff;
+
+  /* — geometry — */
+  --fg-r-lg: 15px;
+  --fg-r-md: 11px;
+  --fg-r-sm: 9px;
+
+  /* — motion — */
+  --fg-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --fg-fast: 0.14s;
+  --fg-med: 0.24s;
+
+  --fg-shadow: 0 14px 30px -20px rgba(0, 0, 0, 0.95);
+
+  /* — interop —
+     options.js injects modals.css into this document for the password /
+     typing gates. That sheet reads the generic token names below (with its
+     own hardcoded fallbacks). Mapping them onto the popup palette makes the
+     injected modal + toast feel native here instead of generically dark. */
+  --bg: var(--fg-bg);
+  --surface: #161b26;
+  --surface-2: #1b2130;
+  --border: rgba(255, 255, 255, 0.115);
+  --text: var(--fg-text);
+  --muted: var(--fg-muted);
+  --accent: var(--fg-accent);
+  --ok: var(--fg-ok);
+  --danger: var(--fg-danger);
+  --warn: var(--fg-warn);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html {
+  color-scheme: dark;
+  accent-color: var(--fg-accent);
+}
+
+/* --------------------------------------------------------------- shell -- */
+
+body.fg-popup {
+  position: relative;
+  width: 360px;
+  min-width: 300px;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: hidden;
+
+  background-color: var(--fg-bg);
+  background-image:
+    radial-gradient(120% 62% at 8% -10%, rgba(107, 141, 255, 0.14), transparent 62%),
+    radial-gradient(90% 50% at 108% 4%, rgba(160, 110, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, var(--fg-bg-2), var(--fg-bg) 42%);
+
+  color: var(--fg-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* soft bloom behind the header */
+.fg-aurora {
+  position: absolute;
+  inset: -90px -40px auto -40px;
+  height: 210px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(50% 50% at 30% 60%, rgba(107, 141, 255, 0.20), transparent 70%);
+  filter: blur(14px);
+}
+
+/* lift the layout above .fg-aurora — named explicitly so that runtime-injected
+   body children (.fg-modal-backdrop, .toast) keep their own positioning */
+.fg-header,
+.fg-main,
+.fg-footer {
+  position: relative;
+  z-index: 1;
+}
+
+::selection {
+  background: rgba(107, 141, 255, 0.36);
+  color: #fff;
+}
+
+/* -------------------------------------------------------------- header -- */
+
+.fg-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1px 2px 0;
+}
+
+.fg-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #cfdaff;
+  background:
+    linear-gradient(158deg, rgba(107, 141, 255, 0.34), rgba(107, 141, 255, 0.06));
+  border: 1px solid var(--fg-accent-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -12px rgba(90, 120, 255, 0.95);
+}
+
+.fg-mark svg { width: 19px; height: 19px; display: block; }
+
+.fg-brand { min-width: 0; }
+
+.fg-header h1 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+
+.fg-tagline {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted-2);
+}
+
+/* ---------------------------------------------------------------- main -- */
+
+.fg-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------- card -- */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--fg-r-lg);
+  border: 1px solid var(--fg-hairline);
+  background:
+    linear-gradient(180deg, var(--fg-surface), var(--fg-surface-2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--fg-shadow);
+  overflow: hidden;
+}
+
+/* hairline sheen across the top edge */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------- status -- */
+
+.fg-status-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fg-dot {
+  position: relative;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--fg-accent);
+  box-shadow: 0 0 0 3px rgba(107, 141, 255, 0.14);
+}
+
+.fg-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: fg-ping 2.8s var(--fg-ease) infinite;
+}
+
+.fg-status {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.42;
+  letter-spacing: -0.006em;
+  color: var(--fg-text);
+  text-wrap: pretty;
+}
+
+/* ----------------------------------------------------------- countdown -- */
+
+.fg-countdown {
+  padding: 11px 13px 12px;
+  border-radius: var(--fg-r-md);
+  border: 1px dashed rgba(255, 176, 32, 0.34);
+  background:
+    linear-gradient(180deg, rgba(255, 176, 32, 0.10), rgba(255, 176, 32, 0.035));
+  color: var(--fg-warn-ink);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  animation: fg-in var(--fg-med) var(--fg-ease) both;
+}
+
+.fg-countdown::before {
+  content: "Unlocks in";
+  display: block;
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 176, 32, 0.75);
+}
+
+.fg-countdown-note {
+  margin: -4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--fg-muted-2);
+}
+
+/* the note only makes sense alongside a running countdown */
+#fg-countdown[hidden] ~ .fg-countdown-note { display: none; }
+
+/* ---------------------------------------------------------------- meta -- */
+
+.fg-meta {
+  list-style: none;
+  margin: 0;
+  padding: 11px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-top: 1px solid var(--fg-hairline);
+}
+
+.fg-meta__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fg-ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--fg-muted-2);
+  transition: color var(--fg-med) var(--fg-ease);
+}
+
+.card:hover .fg-ico { color: var(--fg-muted); }
+
+.fg-hint {
+  margin: 0;
+  min-width: 0;
+  font-size: 11.75px;
+  line-height: 1.42;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------- buttons -- */
+
+.fg-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fg-inline > .btn { flex: 1 1 auto; }
+
+.fg-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fg-footer > .btn { flex: 1 1 auto; }
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--fg-r-md);
+  border: 1px solid var(--fg-hairline-2);
+  background: var(--fg-surface-3);
+  color: var(--fg-text);
+  font: inherit;
+  font-size: 13.25px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  transition:
+    transform var(--fg-fast) var(--fg-ease),
+    background-color var(--fg-med) var(--fg-ease),
+    border-color var(--fg-med) var(--fg-ease),
+    box-shadow var(--fg-med) var(--fg-ease),
+    color var(--fg-med) var(--fg-ease),
+    opacity var(--fg-med) var(--fg-ease);
+}
+
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 0.06s;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--fg-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(107, 141, 255, 0.18);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* — primary — */
+
+.btn--primary {
+  border-color: var(--fg-accent-line);
+  background-image: linear-gradient(180deg, #7794ff, #4d6bf0);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -14px rgba(77, 107, 240, 1);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #89a4ff, #5878f5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 14px 26px -14px rgba(77, 107, 240, 1);
+}
+
+/* sheen sweep on hover */
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.20) 46%,
+    transparent 64%
+  );
+  transform: translateX(-130%);
+  opacity: 0;
+}
+
+.btn--primary:hover:not(:disabled)::after {
+  animation: fg-sheen 0.8s var(--fg-ease);
+}
+
+/* disabled primary == "Disabling…" (work in progress, not a dead control) */
+.btn--primary:disabled {
+  background-image: linear-gradient(180deg, #3a4877, #2e3a5f);
+  border-color: rgba(140, 162, 224, 0.24);
+  color: rgba(226, 232, 250, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.btn--primary:disabled::after {
+  opacity: 1;
+  transform: none;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.075) 0 9px,
+    transparent 9px 18px
+  );
+  animation: fg-stripes 1.15s linear infinite;
+}
+
+/* — ghost — */
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--fg-hairline);
+  color: var(--fg-text-2);
+  font-weight: 550;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: var(--fg-hairline-3);
+  color: var(--fg-text);
+}
+
+.btn--ghost .fg-ico { color: currentColor; opacity: 0.75; }
+.btn--ghost:hover:not(:disabled) .fg-ico { opacity: 1; }
+
+.btn--danger {
+  background-image: linear-gradient(180deg, #ff7a7a, #e94b4b);
+  border-color: rgba(255, 150, 150, 0.4);
+  color: #fff;
+}
+
+.btn:disabled:not(.btn--primary) { opacity: 0.5; }
+
+/* ===========================================================================
+   Runtime-injected gate UI (FG.ui) — password modal, typing challenge, toast.
+   These are appended to this document by options.js when the user tries to
+   disable blocking from the popup, so they must be styled here.
+   ======================================================================== */
+
+.fg-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(5, 7, 11, 0.72);
+  -webkit-backdrop-filter: blur(6px) saturate(115%);
+  backdrop-filter: blur(6px) saturate(115%);
+  animation: fg-fade 0.18s var(--fg-ease) both;
+}
+
+.fg-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 14px;
+  border-radius: var(--fg-r-lg);
+  border: 1px solid var(--fg-hairline-2);
+  background: linear-gradient(180deg, #161b26, #11151e);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-hairline-3) transparent;
+  animation: fg-pop 0.22s var(--fg-ease) both;
+}
+
+/* Fallback only: legacy modals appended the <h3> straight into .fg-modal.
+   The child combinator keeps this away from .fg-modal__head h3. */
+.fg-modal > h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Fallback only: the legacy FG.ui.modal() wraps its body in a bare <div>.
+   Scoped to class-less divs so it can never override the structured
+   .fg-modal__head / .fg-modal__body layout that modals.css owns. */
+.fg-modal > div:not([class]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fg-modal .fg-hint { font-size: 11.75px; }
+
+input[type="password"],
+input[type="text"],
+input[type="url"],
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--fg-r-sm);
+  border: 1px solid var(--fg-hairline-2);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--fg-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color var(--fg-med) var(--fg-ease),
+    box-shadow var(--fg-med) var(--fg-ease);
+}
+
+input::placeholder,
+textarea::placeholder { color: var(--fg-muted-2); }
+
+input:focus-visible,
+textarea:focus-visible {
+  border-color: var(--fg-ring);
+  box-shadow: 0 0 0 3px rgba(107, 141, 255, 0.22);
+}
+
+input:disabled,
+textarea:disabled { opacity: 0.55; cursor: not-allowed; }
+
+textarea {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* typing challenge target */
+.fg-type-target {
+  max-height: 150px;
+  overflow: auto;
+  padding: 11px 12px;
+  border-radius: var(--fg-r-sm);
+  border: 1px solid var(--fg-hairline);
+  background: rgba(0, 0, 0, 0.24);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-hairline-3) transparent;
+}
+
+.fg-type-target .done { color: var(--fg-ok); }
+.fg-type-target .todo { color: var(--fg-muted-2); }
+.fg-type-target .bad {
+  color: #fff;
+  background: rgba(255, 107, 107, 0.28);
+  border-radius: 2px;
+  text-decoration: underline wavy var(--fg-danger);
+}
+
+.fg-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.fg-progress > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--fg-accent), #9aa9ff);
+  box-shadow: 0 0 12px -2px rgba(107, 141, 255, 0.8);
+  transition: width 0.14s var(--fg-ease);
+}
+
+.fg-timer {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--fg-muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-msg {
+  margin: 0;
+  min-height: 14px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--fg-warn);
+}
+
+/* toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 200;
+  max-width: calc(100% - 28px);
+  padding: 10px 14px;
+  border-radius: var(--fg-r-md);
+  border: 1px solid var(--fg-hairline-2);
+  background: rgba(22, 27, 38, 0.96);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--fg-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 1);
+  animation: fg-toast 0.26s var(--fg-ease) both;
+}
+
+.toast.ok { border-color: rgba(69, 217, 160, 0.55); }
+.toast.err { border-color: rgba(255, 107, 107, 0.6); }
+
+/* ------------------------------------------------------------- keyframes */
+
+@keyframes fg-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fg-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fg-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fg-toast {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes fg-ping {
+  0% { opacity: 0.55; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.9); }
+}
+
+@keyframes fg-sheen {
+  from { opacity: 1; transform: translateX(-130%); }
+  to { opacity: 1; transform: translateX(130%); }
+}
+
+@keyframes fg-stripes {
+  to { background-position: 36px 0; }
+}
+
+/* staggered entrance */
+.fg-header { animation: fg-in 0.34s var(--fg-ease) both; }
+.fg-main { animation: fg-in 0.34s var(--fg-ease) 0.05s both; }
+.fg-footer { animation: fg-in 0.34s var(--fg-ease) 0.1s both; }
+
+/* ===================================================== progressive extras */
+
+/* :has() is Firefox 121+; manifest allows 115, so everything below is purely
+   additive polish that degrades to the neutral (still fully legible) state. */
+@supports selector(:has(*)) {
+  /* countdown running → shift the status dot to the "pending" hue */
+  .card:has(#fg-countdown:not([hidden])) .fg-dot {
+    background: var(--fg-warn);
+    box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.16);
+  }
+
+  .card:has(#fg-countdown:not([hidden])) {
+    border-color: rgba(255, 176, 32, 0.22);
+  }
+
+  /* give the gate modals room to breathe inside a short popup */
+  @media (max-width: 479px) {
+    body.fg-popup:has(.fg-modal-backdrop) {
+      height: 540px;
+      overflow: hidden;
+    }
+  }
+}
+
+/* ------------------------------------------------------------ responsive */
+
+/* very narrow popups (user font scaling / compact toolbars) */
+@media (max-width: 359px) {
+  body.fg-popup { width: 100%; padding: 12px; }
+  .fg-countdown { font-size: 22px; }
+}
+
+/* opened in a full tab rather than the toolbar panel */
+@media (min-width: 480px) {
+  body.fg-popup {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    min-height: 100vh;
+    justify-content: center;
+  }
+}
+
+/* --------------------------------------------------------- accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled) { transform: none; }
+
+  .fg-dot::after { display: none; }
+  .btn--primary::after { display: none; }
+  .btn--primary:disabled::after { display: block; opacity: 0.6; }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --fg-text: #ffffff;
+    --fg-muted: #b6bdcd;
+    --fg-muted-2: #a2aabb;
+    --fg-hairline: rgba(255, 255, 255, 0.24);
+    --fg-hairline-2: rgba(255, 255, 255, 0.34);
+  }
+  .fg-countdown { border-style: solid; }
+}
+
+@media (forced-colors: active) {
+  .card,
+  .btn,
+  .fg-countdown,
+  .fg-modal,
+  .toast {
+    border: 1px solid CanvasText;
+  }
+  .fg-dot { background: Highlight; forced-color-adjust: none; }
+  .btn--primary::after,
+  .card::before,
+  .fg-aurora { display: none; }
+  .btn:focus-visible { outline: 2px solid Highlight; }
+}

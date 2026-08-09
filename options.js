@@ -56,17 +56,113 @@
     setTimeout(function () { t.remove(); }, 2600);
   }
 
-  function modal(title, buildBody) {
+  // ------------------------------------------------------------- modal shell
+  var MODAL_STYLE_ID = 'fg-modal-styles';
+  var MODAL_SEQ = 0;
+  var MODAL_ICONS = {
+    lock: '<rect x="4" y="10.25" width="16" height="10" rx="2.5"/>' +
+          '<path d="M8 10.25V7.5a4 4 0 0 1 8 0v2.75"/>' +
+          '<path d="M12 14v2.75"/>',
+    keyboard: '<rect x="2.5" y="5.75" width="19" height="12.5" rx="2.5"/>' +
+              '<path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01' +
+              'M6.5 12.5h.01M10 12.5h.01M13.5 12.5h.01M17 12.5h.01M8.5 15.5h7"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
+  };
+
+  // Inject modals.css once; styling is progressive enhancement, never fatal.
+  function ensureModalStyles() {
+    try {
+      if (!document.head || document.getElementById(MODAL_STYLE_ID)) return;
+      var href = 'modals.css';
+      var rt = (g.browser && g.browser.runtime) || (g.chrome && g.chrome.runtime);
+      if (rt && rt.getURL) href = rt.getURL('modals.css');
+      var link = document.createElement('link');
+      link.id = MODAL_STYLE_ID;
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.appendChild(link);
+    } catch (e) { /* ignore — modal still works unstyled */ }
+  }
+
+  // load styles as early as possible so toasts are styled before any modal opens
+  ensureModalStyles();
+
+  function icon(name, cls) {
+    var wrap = el('span', { class: cls, 'aria-hidden': 'true' });
+    wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      (MODAL_ICONS[name] || MODAL_ICONS.lock) + '</svg>';
+    return wrap;
+  }
+
+  /* modal(title, buildBody[, opts]) -> { close, root }
+   * opts: { icon, subtitle, onDismiss }
+   * A close affordance (X button + Escape) is only rendered when the caller
+   * supplies onDismiss, so a dismissal always runs the caller's own resolve path. */
+  function modal(title, buildBody, opts) {
+    opts = opts || {};
+    ensureModalStyles();
+
+    var titleId = 'fg-modal-title-' + (++MODAL_SEQ);
+    var lastFocus = document.activeElement;
+
     var backdrop = el('div', { class: 'fg-modal-backdrop' });
-    var box = el('div', { class: 'fg-modal' });
-    var h = el('h3', { text: title });
-    box.appendChild(h);
-    var body = el('div');
+    var box = el('div', {
+      class: 'fg-modal', role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': titleId, tabindex: '-1'
+    });
+
+    var head = el('div', { class: 'fg-modal__head' }, [
+      icon(opts.icon, 'fg-modal__icon'),
+      el('div', { class: 'fg-modal__heading' }, [
+        el('h3', { class: 'fg-modal__title', id: titleId, text: title }),
+        opts.subtitle ? el('p', { class: 'fg-modal__subtitle', text: opts.subtitle }) : null
+      ])
+    ]);
+
+    var body = el('div', { class: 'fg-modal__body' });
+    box.appendChild(head);
     box.appendChild(body);
     backdrop.appendChild(box);
+
+    var close = function () {
+      document.removeEventListener('keydown', onKey, true);
+      document.documentElement.classList.remove('fg-modal-lock');
+      backdrop.remove();
+      if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+    };
+
+    var dismissible = typeof opts.onDismiss === 'function';
+    function dismiss() { if (dismissible) opts.onDismiss(); }
+
+    function focusables() {
+      return box.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+    }
+    function onKey(e) {
+      if (!backdrop.isConnected) return;
+      if (e.key === 'Escape' && dismissible) { e.preventDefault(); dismiss(); return; }
+      if (e.key !== 'Tab') return;
+      var f = focusables();
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+
+    if (dismissible) {
+      var x = el('button', { type: 'button', class: 'fg-modal__close', 'aria-label': 'Close' });
+      x.appendChild(icon('close', 'fg-modal__close-icon'));
+      x.addEventListener('click', dismiss);
+      head.appendChild(x);
+    }
+
+    document.documentElement.classList.add('fg-modal-lock');
+    document.addEventListener('keydown', onKey, true);
     document.body.appendChild(backdrop);
-    var close = function () { backdrop.remove(); };
     if (buildBody) buildBody(body, close);
+    if (!box.contains(document.activeElement)) box.focus();
     return { close: close, root: backdrop };
   }
 
@@ -89,16 +185,50 @@
   function requirePassword(opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
-      var m = modal(opts.title || 'Enter your password', function (body, close) {
-        var input = el('input', { type: 'password', placeholder: 'Password', autocomplete: 'off', style: 'width:100%' });
-        var msg = el('p', { class: 'fg-msg' });
-        var submit = el('button', { class: 'btn btn--primary', text: 'Unlock' });
-        var cancel = el('button', { class: 'btn btn--ghost', text: 'Cancel' });
-        body.appendChild(input);
-        body.appendChild(msg);
-        body.appendChild(el('div', { class: 'fg-inline' }, [submit, cancel]));
+      var settled = false;
+      var closeModal = null;
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        if (closeModal) closeModal();
+        resolve(ok);
+      }
 
-        function finish(ok) { close(); resolve(ok); }
+      modal(opts.title || 'Enter your password', function (body, close) {
+        closeModal = close;
+
+        var fieldId = 'fg-gate-pw-' + MODAL_SEQ;
+        var input = el('input', {
+          type: 'password', id: fieldId, class: 'fg-input', placeholder: '••••••••',
+          autocomplete: 'off', spellcheck: 'false'
+        });
+        var reveal = el('button', {
+          type: 'button', class: 'fg-reveal', text: 'Show',
+          'aria-pressed': 'false', 'aria-label': 'Show password'
+        });
+        var msg = el('p', { class: 'fg-msg', role: 'alert', 'aria-live': 'polite' });
+        var submit = el('button', { type: 'button', class: 'btn btn--primary', text: 'Unlock' });
+        var cancel = el('button', { type: 'button', class: 'btn btn--ghost', text: 'Cancel' });
+
+        body.appendChild(el('div', { class: 'fg-field' }, [
+          el('label', { class: 'fg-field__label', for: fieldId, text: 'Password' }),
+          el('div', { class: 'fg-input-wrap' }, [input, reveal])
+        ]));
+        body.appendChild(msg);
+        body.appendChild(el('div', { class: 'fg-modal__actions' }, [
+          el('p', { class: 'fg-modal__note', text: 'Three wrong tries triggers a 30-second lockout.' }),
+          cancel, submit
+        ]));
+
+        reveal.addEventListener('click', function () {
+          var shown = input.type === 'text';
+          input.type = shown ? 'password' : 'text';
+          reveal.textContent = shown ? 'Show' : 'Hide';
+          reveal.setAttribute('aria-pressed', shown ? 'false' : 'true');
+          reveal.setAttribute('aria-label', shown ? 'Show password' : 'Hide password');
+          if (!input.disabled) input.focus();
+        });
+
         submit.addEventListener('click', function () { go(input.value); });
         input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(input.value); });
         cancel.addEventListener('click', function () { finish(false); });
@@ -120,12 +250,18 @@
         }
 
         function cooldown() {
-          input.disabled = true; submit.disabled = true;
+          input.disabled = true; submit.disabled = true; reveal.disabled = true;
           var until = parseInt(sessionStorage.getItem(PW_UNTIL) || '0', 10);
           var id = setInterval(function () {
             var left = until - Date.now();
-            if (left <= 0) { clearInterval(id); input.disabled = false; submit.disabled = false; msg.textContent = ''; }
-            else msg.textContent = 'Try again in ' + Math.ceil(left / 1000) + 's';
+            if (left <= 0) {
+              clearInterval(id);
+              input.disabled = false; submit.disabled = false; reveal.disabled = false;
+              msg.textContent = '';
+              input.focus();
+            } else {
+              msg.textContent = 'Too many attempts — try again in ' + Math.ceil(left / 1000) + 's';
+            }
           }, 250);
         }
 
@@ -133,6 +269,10 @@
         var until = parseInt(sessionStorage.getItem(PW_UNTIL) || '0', 10);
         if (until > Date.now()) { input.value = ''; cooldown(); }
         else { setTimeout(function () { input.focus(); }, 30); }
+      }, {
+        icon: 'lock',
+        subtitle: opts.subtitle || 'Your FocusGuard password is required to continue.',
+        onDismiss: function () { finish(false); }
       });
     });
   }
@@ -143,26 +283,62 @@
       var target = PARAGRAPHS[Math.floor(Math.random() * PARAGRAPHS.length)];
       var resets = 0;
       var startTime = Date.now();
-      var m = modal('Type this exactly', function (body, close) {
+      var settled = false;
+      var closeModal = null;
+      var id = null;
+
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        if (id) clearInterval(id);
+        if (closeModal) closeModal();
+        resolve(ok);
+      }
+
+      modal('Type this exactly', function (body, close) {
+        closeModal = close;
+
         var targetEl = el('div', { class: 'fg-type-target' });
         var ta = el('textarea', {
-          rows: '5', style: 'width:100%', spellcheck: 'false', autocomplete: 'off',
-          autocorrect: 'off', autocapitalize: 'off'
+          rows: '4', class: 'fg-type-input', spellcheck: 'false', autocomplete: 'off',
+          autocorrect: 'off', autocapitalize: 'off', placeholder: 'Start typing…',
+          'aria-label': 'Type the paragraph shown above, exactly'
         });
-        var prog = el('div', { class: 'fg-progress' }, [el('span')]);
+        var prog = el('div', {
+          class: 'fg-progress', role: 'progressbar',
+          'aria-label': 'Typing progress', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0'
+        }, [el('span')]);
+        var count = el('span', { class: 'fg-count' });
         var timer = el('p', { class: 'fg-timer', text: '00:00.0' });
-        var msg = el('p', { class: 'fg-msg' });
-        var cancel = el('button', { class: 'btn btn--ghost', text: 'Cancel' });
+        var msg = el('p', { class: 'fg-msg', role: 'alert', 'aria-live': 'polite' });
+        var cancel = el('button', { type: 'button', class: 'btn btn--ghost', text: 'Cancel' });
 
         function render() {
           var v = ta.value;
           var html = '';
           for (var i = 0; i < target.length; i++) {
-            var cls = i < v.length ? (v[i] === target[i] ? 'done' : 'bad') : 'todo';
+            var cls = i < v.length ? (v[i] === target[i] ? 'done' : 'bad') : (i === v.length ? 'todo next' : 'todo');
             html += '<span class="' + cls + '">' + escapeHtml(target[i]) + '</span>';
           }
           targetEl.innerHTML = html;
-          prog.firstChild.style.width = (v.length / target.length * 100) + '%';
+          var pct = v.length / target.length * 100;
+          prog.firstChild.style.width = pct + '%';
+          prog.setAttribute('aria-valuenow', String(Math.round(pct)));
+          count.innerHTML = '';
+          count.appendChild(el('b', { text: String(v.length) }));
+          count.appendChild(document.createTextNode(' / ' + target.length + ' characters'));
+          keepCaretVisible();
+        }
+        // keep the next-character marker inside the scrollable target box
+        function keepCaretVisible() {
+          var next = targetEl.querySelector('.next');
+          if (!next) return;
+          var top = next.offsetTop;
+          var bottom = top + next.offsetHeight;
+          if (top < targetEl.scrollTop) targetEl.scrollTop = Math.max(0, top - 8);
+          else if (bottom > targetEl.scrollTop + targetEl.clientHeight) {
+            targetEl.scrollTop = bottom - targetEl.clientHeight + 8;
+          }
         }
         function tickTimer() {
           var ms = Date.now() - startTime;
@@ -181,28 +357,35 @@
             return;
           }
           msg.textContent = '';
-          if (v === target) { clearInterval(id); finish(true); return; }
+          if (v === target) { finish(true); return; }
           render();
         });
         // friction: no paste / drop / right-click
         ['paste', 'drop', 'contextmenu'].forEach(function (ev) {
           ta.addEventListener(ev, function (e) { e.preventDefault(); });
         });
-        cancel.addEventListener('click', function () { clearInterval(id); finish(false); });
+        cancel.addEventListener('click', function () { finish(false); });
 
-        body.appendChild(el('p', { class: 'fg-hint', text: 'Type the paragraph below perfectly. One wrong character resets the field.' }));
+        body.appendChild(el('p', { class: 'fg-hint', text: 'Type the paragraph below perfectly. One wrong character clears the field and you start again. Pasting is disabled.' }));
         body.appendChild(targetEl);
         body.appendChild(ta);
-        body.appendChild(prog);
-        body.appendChild(timer);
+        body.appendChild(el('div', { class: 'fg-meter' }, [
+          prog,
+          el('div', { class: 'fg-meter__row' }, [count, timer])
+        ]));
         body.appendChild(msg);
-        body.appendChild(el('div', { class: 'fg-inline' }, [cancel]));
+        body.appendChild(el('div', { class: 'fg-modal__actions' }, [
+          el('p', { class: 'fg-modal__note', text: 'Cancel any time — blocking simply stays on.' }),
+          cancel
+        ]));
         render();
         ta.focus();
-        var id = setInterval(tickTimer, 100);
+        id = setInterval(tickTimer, 100);
+      }, {
+        icon: 'keyboard',
+        subtitle: 'Final gate — 200 characters, no mistakes, no pasting.',
+        onDismiss: function () { finish(false); }
       });
-
-      function finish(ok) { m.close(); resolve(ok); }
     });
   }
 
