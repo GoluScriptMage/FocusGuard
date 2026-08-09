@@ -1,0 +1,26 @@
+{
+  "extensionName": {
+    "message": "FocusGuard",
+    "description": "Name of the extension."
+  },
+  "extensionDescription": {
+    "message": "Time-based site blocker for Zen/Firefox with friction gates to disable.",
+    "description": "Description of the extension."
+  },
+  "blockPageTitle": {
+    "message": "Blocked by FocusGuard",
+    "description": "Heading shown on the full-screen block page."
+  },
+  "blockPageRedirecting": {
+    "message": "Redirecting shortly…",
+    "description": "Status text shown while the block page counts down."
+  },
+  "blockingEnabled": {
+    "message": "Blocking enabled",
+    "description": "Status label when blocking is active."
+  },
+  "blockingDisabled": {
+    "message": "Blocking disabled",
+    "description": "Status label when blocking is off."
+  }
+}

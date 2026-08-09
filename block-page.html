@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusGuard</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d12;
+      color: #f5f7fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #fg-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      display: none;
+      user-select: none;
+      -moz-user-select: none;
+    }
+    #fg-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: rgba(6, 8, 12, 0.55);
+    }
+    #fg-content {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    #fg-title {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+    }
+    #fg-target {
+      margin: 0;
+      font-size: 15px;
+      opacity: 0.82;
+      max-width: 90vw;
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+    #fg-count {
+      font-variant-numeric: tabular-nums;
+      font-size: 132px;
+      line-height: 1;
+      font-weight: 800;
+      text-shadow: 0 6px 34px rgba(0, 0, 0, 0.75);
+    }
+    #fg-note {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.7;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      max-width: 90vw;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 520px) {
+      #fg-count { font-size: 84px; }
+      #fg-title { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <img id="fg-bg" alt="">
+  <div id="fg-scrim"></div>
+  <div id="fg-content">
+    <h1 id="fg-title">Blocked by FocusGuard</h1>
+    <p id="fg-target"></p>
+    <div id="fg-count">&mdash;</div>
+    <p id="fg-note">Redirecting shortly&hellip;</p>
+  </div>
+
+  <script src="lib/hash.js"></script>
+  <script src="lib/store.js"></script>
+  <script src="block-page.js"></script>
+</body>
+</html>

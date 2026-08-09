@@ -1,76 +1,50 @@
 {
   "manifest_version": 3,
   "name": "FocusGuard",
-  "version": "2.0.0",
-  "description": "Your Behavioral Productivity Operating System — smart tracking, focus mode, and task-based site blocking.",
-  "icons": {
-    "16": "assets/icons/icon16.png",
-    "48": "assets/icons/icon48.png",
-    "128": "assets/icons/icon128.png"
+  "version": "0.1.0",
+  "description": "Time-based site blocker for Zen/Firefox with friction gates to disable.",
+  "default_locale": "en",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "focusguard@zen.local",
+      "strict_min_version": "115.0"
+    }
   },
   "permissions": [
-    "tabs",
-    "activeTab",
+    "webRequest",
+    "webRequestBlocking",
     "storage",
-    "alarms",
-    "webNavigation",
-    "idle",
-    "declarativeNetRequest",
-    "notifications"
+    "tabs"
   ],
   "host_permissions": [
     "<all_urls>"
   ],
   "background": {
-    "service_worker": "background.js"
+    "scripts": [
+      "background.js"
+    ]
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["utils/categories.js", "utils/storage.js", "content.js"],
-      "css": [],
-      "run_at": "document_idle"
-    }
-  ],
   "action": {
-    "default_popup": "popup/popup.html",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icons/icon16.png",
       "48": "assets/icons/icon48.png",
       "128": "assets/icons/icon128.png"
     }
   },
-  "commands": {
-    "toggle-focus": {
-      "suggested_key": { "default": "Alt+Shift+F" },
-      "description": "Toggle Focus Mode"
-    },
-    "block-current": {
-      "suggested_key": { "default": "Alt+Shift+B" },
-      "description": "Block Current Site"
-    }
-  },
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "dynamic_rules",
-        "enabled": true,
-        "path": "rules.json"
-      }
-    ]
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
   },
   "web_accessible_resources": [
     {
       "resources": [
-        "blocked/blocked.html",
-        "blocked/blocked.css",
-        "blocked/blocked.js",
-        "onboarding/onboarding.html",
-        "onboarding/onboarding.css",
-        "onboarding/onboarding.js",
-        "assets/styles-common.css"
+        "block-page.html"
       ],
-      "matches": ["<all_urls>"]
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ]
 }
