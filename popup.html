@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusGuard</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body class="fg-popup">
+  <header class="fg-header">
+    <h1>FocusGuard</h1>
+  </header>
+
+  <section id="fg-status-card" class="card">
+    <div id="fg-status" class="fg-status">…</div>
+    <div id="fg-countdown" class="fg-countdown" hidden></div>
+    <div id="fg-schedule" class="fg-hint"></div>
+    <div id="fg-sites" class="fg-hint"></div>
+  </section>
+
+  <div class="fg-inline">
+    <button id="fg-toggle" class="btn btn--primary" style="flex:1">Disable blocking</button>
+  </div>
+
+  <footer class="fg-footer">
+    <button id="fg-settings" class="btn btn--ghost" style="flex:1">Open settings</button>
+  </footer>
+
+  <script src="lib/hash.js"></script>
+  <script src="lib/store.js"></script>
+  <script src="options.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusGuard — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body class="fg-options-body">
+  <div id="view-loading" class="fg-loading">
+    <div class="fg-spinner"></div>
+    <p>Loading FocusGuard…</p>
+  </div>
+
+  <main id="fg-options" hidden>
+    <header class="fg-header">
+      <h1>FocusGuard</h1>
+      <p id="fg-mode-label" class="fg-sub"></p>
+    </header>
+
+    <nav id="fg-stepper" class="fg-stepper" aria-label="Setup steps"></nav>
+
+    <form id="fg-form" autocomplete="off">
+      <!-- Step 1 — Blocked sites -->
+      <section class="card" data-step="1">
+        <h2>Blocked sites</h2>
+        <p class="fg-hint">Toggle presets or add your own. Subdomains are matched automatically.</p>
+        <div id="fg-presets" class="fg-chips"></div>
+        <div class="field">
+          <label for="fg-custom">Add a site</label>
+          <div class="fg-inline">
+            <input id="fg-custom" type="text" placeholder="example.com" spellcheck="false">
+            <button type="button" id="fg-add" class="btn btn--primary">Add</button>
+          </div>
+          <p id="fg-custom-msg" class="fg-msg" role="alert"></p>
+        </div>
+        <div id="fg-active" class="fg-chips fg-chips--active"></div>
+      </section>
+
+      <!-- Step 2 — Schedule -->
+      <section class="card" data-step="2">
+        <h2>Schedule</h2>
+        <div class="field">
+          <label for="fg-start">Block from</label>
+          <input id="fg-start" type="time" required>
+        </div>
+        <div class="field">
+          <label for="fg-end">Block until</label>
+          <input id="fg-end" type="time" required>
+        </div>
+        <p id="fg-schedule-msg" class="fg-msg" role="alert"></p>
+        <div class="field">
+          <span class="fg-label">Active days</span>
+          <div id="fg-days" class="fg-days"></div>
+        </div>
+        <div class="fg-inline fg-quick">
+          <button type="button" class="btn btn--ghost" data-days="weekdays">Weekdays</button>
+          <button type="button" class="btn btn--ghost" data-days="every">Every day</button>
+          <button type="button" class="btn btn--ghost" data-days="none">Clear</button>
+        </div>
+      </section>
+
+      <!-- Step 3 — Block image -->
+      <section class="card" data-step="3">
+        <h2>Block image</h2>
+        <p class="fg-hint">Shown full-screen on the block page during the countdown.</p>
+        <div class="fg-segmented" id="fg-img-mode">
+          <button type="button" class="seg" data-mode="url" aria-pressed="true">URL</button>
+          <button type="button" class="seg" data-mode="upload" aria-pressed="false">Upload</button>
+          <button type="button" class="seg" data-mode="none" aria-pressed="false">None</button>
+        </div>
+        <div class="field" data-img="url">
+          <label for="fg-img-url">Image URL</label>
+          <input id="fg-img-url" type="url" placeholder="https://… or data:image/…" spellcheck="false">
+          <button type="button" id="fg-img-preview" class="btn btn--ghost">Load preview</button>
+        </div>
+        <div class="field" data-img="upload" hidden>
+          <label for="fg-img-file">Upload image</label>
+          <input id="fg-img-file" type="file" accept="image/*">
+          <p id="fg-img-size" class="fg-msg"></p>
+        </div>
+        <div class="field" data-img="none" hidden>
+          <p class="fg-hint">A plain dark screen will be used.</p>
+        </div>
+      </section>
+
+      <!-- Step 4 — Redirect -->
+      <section class="card" data-step="4">
+        <h2>Redirect to</h2>
+        <p class="fg-hint">Where to send yourself after the countdown. Must not be a blocked site.</p>
+        <div class="field">
+          <label for="fg-redirect">Safe URL</label>
+          <input id="fg-redirect" type="url" placeholder="https://github.com" spellcheck="false">
+          <p id="fg-redirect-msg" class="fg-msg" role="alert"></p>
+        </div>
+      </section>
+
+      <!-- Step 5 — Password -->
+      <section class="card" data-step="5">
+        <h2>Password</h2>
+        <p class="fg-hint">Required to open settings and to disable blocking. There is no recovery — don't forget it.</p>
+        <div class="field">
+          <label for="fg-pw">New password</label>
+          <input id="fg-pw" type="password" minlength="6" autocomplete="new-password">
+          <span id="fg-pw-strength" class="fg-strength" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="fg-pw2">Confirm</label>
+          <input id="fg-pw2" type="password" minlength="6" autocomplete="new-password">
+          <p id="fg-pw-msg" class="fg-msg" role="alert"></p>
+        </div>
+      </section>
+
+      <!-- Step 6 — Danger zone (settings mode) -->
+      <section class="card" data-step="6">
+        <h2>Danger zone</h2>
+        <div id="fg-status-line" class="fg-status"></div>
+        <button type="button" id="fg-disable" class="btn btn--danger">Disable Blocking</button>
+        <div id="fg-countdown-card" class="fg-countdown-card" hidden>
+          <p>Blocking stays ON until the delay ends. No cancellation.</p>
+          <div id="fg-countdown" class="fg-countdown">23h 59m 59s</div>
+        </div>
+      </section>
+    </form>
+
+    <footer class="fg-footer">
+      <button type="button" id="fg-back" class="btn btn--ghost">Back</button>
+      <button type="button" id="fg-next" class="btn btn--primary">Next</button>
+      <button type="button" id="fg-save" class="btn btn--primary" hidden>Save settings</button>
+      <span id="fg-dirty" class="fg-dirty" hidden>•</span>
+    </footer>
+  </main>
+
+  <script src="lib/hash.js"></script>
+  <script src="lib/store.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
