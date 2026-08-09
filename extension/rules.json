@@ -1,0 +1,461 @@
+[
+  {
+    "id": 10000,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "|http",
+      "resourceTypes": ["main_frame"]
+    }
+  },
+  {
+    "id": 10001,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "|https",
+      "resourceTypes": ["main_frame"]
+    }
+  },
+  {
+    "id": 10002,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.google.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10003,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.google.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10004,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.youtube.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10005,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.facebook.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10006,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.twitter.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10007,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.instagram.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10008,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.tiktok.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10009,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.reddit.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10010,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.linkedin.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10011,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.netflix.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10012,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.spotify.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10013,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.pinterest.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10014,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.microsoft.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10015,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.apple.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10016,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.google.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10017,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.github.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10018,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.stackoverflow.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10019,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.amazon.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10020,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.ebay.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10021,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.aliexpress.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10022,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.paypal.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10023,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.stripe.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10024,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.shopify.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10025,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.dropshipping.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10026,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.etsy.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10027,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.apple.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10028,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.google.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10029,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.github.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10030,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.stackoverflow.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10031,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.chrome.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10032,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.microsoft.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10033,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.apple.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10034,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.google.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10035,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.netflix.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10036,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.twitch.tv/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10037,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.tiktok.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10038,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.reddit.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10039,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.linkedin.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10040,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.medium.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10041,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.blog.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10042,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.pinterest.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10043,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.flickr.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10044,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.soundcloud.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10045,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.bandcamp.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10046,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.artstation.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10047,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.behance.net/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10048,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.dribbble.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10049,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.x.com/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 10050,
+    "priority": 10,
+    "action": { "type": "allow" },
+    "condition": {
+      "requestDomains": ["*://*.twitch.tv/*"],
+      "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  }
+]

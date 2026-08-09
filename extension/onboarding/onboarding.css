@@ -1,0 +1,123 @@
+/* onboarding/onboarding.css */
+.onboarding-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #1e1e2e 0%, #28283a 50%, #181825 100%);
+  padding: 2rem;
+}
+
+.onboarding-card {
+  background: #1e1e2e;
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 420px;
+  width: 100%;
+  border: 1px solid #313244;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+}
+
+.onboarding-logo {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.onboarding-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #f5c2e7;
+  margin: 0 0 0.5rem 0;
+}
+
+.onboarding-subtitle {
+  font-size: 14px;
+  color: #a6adc8;
+  margin: 0 0 1.5rem 0;
+}
+
+.onboarding-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 1.5rem;
+}
+
+.step {
+  display: none;
+  padding: 12px;
+  border-radius: 8px;
+  background: #28283a;
+  border-left: 3px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.step.active {
+  border-left-color: #3b82f6;
+  background: #28283a;
+}
+
+.step.completed {
+  border-left-color: #4ade80;
+  background: #28283a;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #313244;
+  color: #a6adc8;
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.step.active .step-number {
+  background: #3b82f6;
+  color: white;
+}
+
+.step.completed .step-number {
+  background: #4ade80;
+  color: #064e3b;
+}
+
+.step h2 {
+  font-size: 14px;
+  color: #cdd6f4;
+  margin: 0 0 4px 0;
+}
+
+.step p {
+  font-size: 12px;
+  color: #a6adc8;
+  margin: 0;
+}
+
+.onboarding-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 1rem;
+  border-top: 1px solid #313244;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid #45475a;
+  color: #a6adc8;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  background: #45475a;
+  color: #cdd6f4;
+}

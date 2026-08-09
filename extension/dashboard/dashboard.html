@@ -1,0 +1,146 @@
+<!-- dashboard/dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusGuard Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <header class="dashboard-header">
+      <div class="header-left">
+        <h1 class="dashboard-title">FocusGuard</h1>
+        <p class="dashboard-subtitle">Productivity Dashboard</p>
+      </div>
+      <div class="header-right">
+        <div id="dashboard-score" class="dashboard-score">
+          <span class="score-number">0</span>
+          <span class="score-label">Score</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard-main">
+      <section class="card">
+        <h2>Productivity Score</h2>
+        <div class="score-circle">
+          <svg viewBox="0 0 120 120" width="120" height="120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#313244" stroke-width="8"/>
+            <circle id="score-circle" cx="60" cy="60" r="50" fill="none" stroke="#3b82f6" stroke-width="8"
+              stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)"
+              stroke-linecap="round"/>
+          </svg>
+          <span id="score-display" class="score-number-large">0</span>
+        </div>
+        <div class="score-meta">
+          <span id="score-label">Not started</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Daily Overview</h2>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <div class="overview-value" id="focus-time">0m</div>
+            <div class="overview-label">Focus Time</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-value" id="blocked-count">0</div>
+            <div class="overview-label">Blocked Sites</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-value" id="sessions-count">0</div>
+            <div class="overview-label">Sessions</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-value" id="distraction-count">0</div>
+            <div class="overview-label">Distractions</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Weekly Trends</h2>
+        <div id="trend-chart" class="chart-container">
+          <div class="chart-bar">
+            <span class="chart-label">Mon</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Tue</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Wed</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Thu</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Fri</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Sat</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+          <div class="chart-bar">
+            <span class="chart-label">Sun</span>
+            <div class="chart-bar-fill" style="width: 0%"></div>
+            <span class="chart-value">0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Focus Sessions</h2>
+        <div id="focus-sessions-list" class="sessions-list">
+          <p class="empty-state">No focus sessions yet.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Category Breakdown</h2>
+        <div class="category-bars">
+          <div class="category-bar">
+            <span class="category-name">Distraction</span>
+            <div class="category-bar-fill" style="width: 0%"></div>
+            <span class="category-pct">0%</span>
+          </div>
+          <div class="category-bar">
+            <span class="category-name">Productive</span>
+            <div class="category-bar-fill" style="width: 0%"></div>
+            <span class="category-pct">0%</span>
+          </div>
+          <div class="category-bar">
+            <span class="category-name">Social</span>
+            <div class="category-bar-fill" style="width: 0%"></div>
+            <span class="category-pct">0%</span>
+          </div>
+          <div class="category-bar">
+            <span class="category-name">Entertainment</span>
+            <div class="category-bar-fill" style="width: 0%"></div>
+            <span class="category-pct">0%</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="dashboard-footer">
+      <span class="version">v2.0.0</span>
+    </footer>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

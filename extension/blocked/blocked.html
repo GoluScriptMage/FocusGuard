@@ -1,0 +1,72 @@
+<!-- blocked/blocked.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Blocked</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: white;
+    }
+    .blocked-overlay {
+      text-align: center;
+      padding: 2rem;
+    }
+    .blocked-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+    .blocked-title {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .blocked-url {
+      font-size: 0.9rem;
+      color: #aaa;
+      margin-bottom: 2rem;
+      word-break: break-all;
+    }
+    .blocked-reason {
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-bottom: 2rem;
+    }
+    .blocked-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 12px 32px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .blocked-btn:hover {
+      background: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="blocked-overlay">
+    <div class="blocked-icon">🔒</div>
+    <h1 class="blocked-title">Site Blocked</h1>
+    <div class="blocked-url">
+      <span id="blocked-domain">Example.com</span>
+    </div>
+    <p class="blocked-reason">This site is on your Focus Guard block list</p>
+    <button class="blocked-btn" onclick="window.location.reload()">Go Back</button>
+  </div>
+</body>
+</html>

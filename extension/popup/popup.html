@@ -1,0 +1,88 @@
+<!-- popup/popup.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusGuard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="8" fill="#3b82f6"/>
+          <path d="M16 8L16 24M8 16L16 24L24 16" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text">FocusGuard</span>
+      </div>
+      <button id="toggle-focus-btn" class="toggle-btn">
+        <span class="toggle-icon">❚❚</span>
+        <span class="toggle-label">Focus</span>
+      </button>
+    </header>
+
+    <main class="popup-main">
+      <section class="overview-section">
+        <div class="score-card">
+          <div class="score-label">Productivity Score</div>
+          <div id="score-value" class="score-value">0</div>
+          <div id="score-label" class="score-label">Not started</div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-icon">⏱</span>
+            <span class="stat-value" id="stat-focus-time">0m</span>
+            <span class="stat-label">Focus Time</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon">🚫</span>
+            <span class="stat-value" id="stat-blocked">0</span>
+            <span class="stat-label">Blocked</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon">⏰</span>
+            <span class="stat-value" id="stat-sessions">0</span>
+            <span class="stat-label">Sessions</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="quick-controls">
+        <button id="start-focus-btn" class="btn btn-primary">
+          <span class="btn-icon">▶</span> Start Focus Mode
+        </button>
+        <button id="block-current-btn" class="btn btn-secondary">
+          <span class="btn-icon">🚫</span> Block Current Site
+        </button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Quick Block</h3>
+        <div class="quick-block-list">
+          <button class="quick-block-btn" data-category="distraction">Distraction</button>
+          <button class="quick-block-btn" data-category="social">Social</button>
+          <button class="quick-block-btn" data-category="gaming">Gaming</button>
+          <button class="quick-block-btn" data-category="entertainment">Entertainment</button>
+          <button class="quick-block-btn" data-category="shopping">Shopping</button>
+          <button class="quick-block-btn" data-category="knowledge">Knowledge</button>
+        </div>
+
+        <h3>Blocked Sites</h3>
+        <div id="blocked-sites-list" class="blocked-list">
+          <p class="empty-state">No sites blocked yet.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="popup-footer">
+      <span class="version">v2.0.0</span>
+      <span class="shortcut-hint">Alt+Shift+F: Focus Mode | Alt+Shift+B: Block Current</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
