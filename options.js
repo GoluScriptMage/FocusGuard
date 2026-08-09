@@ -255,6 +255,7 @@
       });
 
       renderPresets(s);
+      wireCustomAdd();
       renderDays(s);
       wireImage(s);
       document.getElementById('fg-start').value = s.schedule.start;
@@ -482,12 +483,46 @@
 
   function hostBlocked(host) {
     var blocked = store.getCached().blockedSites;
-    host = host.toLowerCase().replace(/\.+$/, '');
+    host = String(host).toLowerCase().replace(/\.+$/, '');
     for (var i = 0; i < blocked.length; i++) {
-      var p = blocked[i].toLowerCase().replace(/\.+$/, '');
-      if (host === p || host.slice(-(p.length + 1)) === '.' + p) return true;
+      var raw = blocked[i];
+      var wildcard = false;
+      if (typeof raw === 'string' && raw.indexOf('*.') === 0) { wildcard = true; raw = raw.slice(2); }
+      var p = raw.toLowerCase().replace(/\.+$/, '');
+      if (wildcard) { if (host === p || host.slice(-(p.length + 1)) === '.' + p) return true; continue; }
+      if (host === p || host === 'www.' + p || p === 'www.' + host) return true;
     }
     return false;
+  }
+
+  function normalizeSite(v) {
+    if (typeof v !== 'string') return null;
+    var s = v.trim().toLowerCase();
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
+    s = s.replace(/^\.+/, '').replace(/\.+$/, '');
+    s = s.replace(/^www\./, '');
+    if (!s || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s)) return null;
+    return s;
+  }
+
+  function wireCustomAdd() {
+    var input = document.getElementById('fg-custom');
+    var msg = document.getElementById('fg-custom-msg');
+    function add() {
+      var norm = normalizeSite(input.value);
+      if (!norm) { msg.textContent = 'Enter a valid domain (e.g. example.com).'; return; }
+      var arr = store.getCached().blockedSites.slice();
+      if (arr.indexOf(norm) !== -1 || arr.indexOf('*.'.concat(norm)) !== -1) {
+        msg.textContent = norm + ' is already blocked.'; return;
+      }
+      arr.push(norm);
+      store.set({ blockedSites: arr });
+      input.value = '';
+      msg.textContent = '';
+      renderPresets(store.getCached());
+    }
+    document.getElementById('fg-add').addEventListener('click', add);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
   }
 
   function finishWizard() {

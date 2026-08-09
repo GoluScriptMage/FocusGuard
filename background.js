@@ -63,22 +63,33 @@
     p = p.replace(/^[a-z][a-z0-9+.-]*:\/\//, ''); // strip scheme
     p = p.replace(/\/.*$/, ''); // strip path
     p = p.replace(/:\d+$/, ''); // strip port
-    if (p.indexOf('*.') === 0) p = p.slice(2);
     while (p.charAt(0) === '.') p = p.slice(1);
     while (p.charAt(p.length - 1) === '.') p = p.slice(0, -1);
     return p;
   }
 
-  /** exact host, subdomain, or ".domain" suffix match */
+  /** Block rules (uBlock-style):
+   *  - "youtube.com"        -> blocks youtube.com and www.youtube.com only
+   *  - "*.youtube.com"      -> blocks every subdomain (music.youtube.com too)
+   *  - exact host or www. prefix match; arbitrary subdomains are NOT matched
+   *    unless a *. wildcard is used. This keeps YouTube Music unblocked. */
   function hostMatches(hostname, blockedSites) {
     if (!hostname || !Array.isArray(blockedSites)) return false;
     var host = hostname.toLowerCase();
     while (host.charAt(host.length - 1) === '.') host = host.slice(0, -1);
     for (var i = 0; i < blockedSites.length; i++) {
-      var p = normalizePattern(blockedSites[i]);
+      var raw = blockedSites[i];
+      var wildcard = false;
+      if (typeof raw === 'string' && raw.indexOf('*.') === 0) { wildcard = true; raw = raw.slice(2); }
+      var p = normalizePattern(raw);
       if (!p) continue;
+      if (wildcard) {
+        if (host === p || host.slice(-(p.length + 1)) === '.' + p) return true;
+        continue;
+      }
       if (host === p) return true;
-      if (host.length > p.length && host.slice(-(p.length + 1)) === '.' + p) return true;
+      if (host === 'www.' + p) return true;
+      if (p === 'www.' + host) return true;
     }
     return false;
   }
