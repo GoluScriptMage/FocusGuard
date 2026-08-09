@@ -106,7 +106,8 @@
 
       var s = FGstore.getCached();
       if (!s) return;
-      if (!s.blockingEnabled) return;
+      if (!s.blockingEnabled) return;        // master switch
+      if (FGstore.isDisabledNow()) return;   // off only after 24h delay elapses
 
       var now = new Date();
       if (!inSchedule(s.schedule, now)) return;
