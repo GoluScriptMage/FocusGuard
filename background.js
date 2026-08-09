@@ -8,8 +8,8 @@
 'use strict';
 
 (function () {
-  var LIBS = ['lib/hash.js', 'lib/store.js'];
-  var ready = false;
+  // libs (lib/hash.js, lib/store.js) are loaded via manifest "background.scripts"
+  // BEFORE this file runs, so window.FG.* are available synchronously.
 
   // ---- helpers (pure, synchronous) ---------------------------------------
 
@@ -83,19 +83,24 @@
     return false;
   }
 
-  function buildBlockUrl(targetUrl, redirectUrl) {
+   function buildBlockUrl(targetUrl, redirectUrl, blockedSites) {
+    var safe = String(redirectUrl || '');
+    // K-05: never redirect to a site that is itself blocked (would loop).
+    try {
+      var rh = new URL(safe).hostname;
+      if (hostMatches(rh, blockedSites)) safe = 'https://example.com';
+    } catch (e) { /* leave as-is */ }
     var qs = new URLSearchParams({
       target: String(targetUrl || ''),
-      redirect: String(redirectUrl || '')
+      redirect: safe
     }).toString();
     return browser.runtime.getURL('block-page.html') + '?' + qs;
   }
 
   // ---- the hot path (must stay synchronous) -------------------------------
 
-  function onBeforeRequest(details) {
+   function onBeforeRequest(details) {
     try {
-      if (!ready) return;
       if (!details || typeof details.url !== 'string') return;
       if (details.url.lastIndexOf('http://', 0) !== 0 && details.url.lastIndexOf('https://', 0) !== 0) {
         return;
@@ -127,47 +132,20 @@
     }
   }
 
-  // Registered synchronously at top level.
-  browser.webRequest.onBeforeRequest.addListener(
-    onBeforeRequest,
-    { urls: ['<all_urls>'], types: ['main_frame'] },
-    ['blocking']
-  );
+   // Registered synchronously at top level. getCached() returns safe defaults
+   // until the cache warms, so we fail CLOSED instead of failing open.
+   browser.webRequest.onBeforeRequest.addListener(
+     onBeforeRequest,
+     { urls: ['<all_urls>'], types: ['main_frame'] },
+     ['blocking']
+   );
 
-  // ---- init: load libs into the background page, then warm the cache ------
-
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      var el = document.createElement('script');
-      el.src = browser.runtime.getURL(src);
-      el.async = false;
-      el.onload = function () { resolve(); };
-      el.onerror = function () { reject(new Error('Failed to load ' + src)); };
-      (document.head || document.documentElement).appendChild(el);
-    });
-  }
-
-  function loadLibs() {
-    return LIBS.reduce(function (chain, src) {
-      return chain.then(function () { return loadScript(src); });
-    }, Promise.resolve());
-  }
-
-  function init() {
-    return loadLibs()
-      .then(function () {
-        if (!window.FG || !window.FG.store) throw new Error('FG.store missing after lib load');
-        return window.FG.store.load();
-      })
-      .then(function () {
-        window.FG.store.subscribe(function () {});
-        ready = true;
-      });
-  }
-
-  init().catch(function (err) {
-    console.error('[FocusGuard] background init failed', err);
-    // Last-ditch: if the store somehow exists, still allow blocking with defaults.
-    if (typeof window !== 'undefined' && window.FG && window.FG.store) ready = true;
-  });
-})();
+   // ---- init: warm the in-memory cache from storage (non-blocking) --------
+   if (typeof window !== 'undefined' && window.FG && window.FG.store) {
+     window.FG.store.load()
+       .then(function () { window.FG.store.subscribe(function () {}); })
+       .catch(function (err) {
+         console.error('[FocusGuard] background cache warm failed', err);
+       });
+   }
+ })();
