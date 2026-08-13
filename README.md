@@ -79,10 +79,13 @@ The popup shows current status (**Active** / **Disabled**, plus the remaining ti
 
 ---
 
-## The 3-gate disable flow
+## The gate flow (how you change anything)
 
-Opening settings, saving settings, and disabling blocking are all gated. Disabling requires **all
-three** gates, in order:
+The settings page opens **locked**. It shows only two actions, and **both** require the gate flow:
+
+- **Change settings** — passes Gate 1 + Gate 2, then unlocks the editor for instant edits this
+  session. Close and reopen and it locks again.
+- **Disable Blocking** — passes all three gates, then starts the 24-hour countdown.
 
 **Gate 1 — Password.** A modal asks for your password and verifies it against the stored PBKDF2
 hash using a constant-time comparison. Three wrong attempts trigger a **30-second cooldown** before
@@ -93,9 +96,10 @@ you can try again (the attempt counter is kept in `sessionStorage`).
 shows an error, and an elapsed timer runs the whole time. There is no copy-paste shortcut worth
 taking here; the friction is the feature.
 
-**Gate 3 — 24-hour delay.** Passing gates 1 and 2 calls `requestDisable()`, which records
-`disabledUntil = now + 24h`. A live countdown is displayed. **There is no cancel button.** Blocking
-stays fully active for those 24 hours; only once the countdown expires does blocking actually stop.
+**Gate 3 — 24-hour delay (Disable only).** Passing gates 1 and 2 calls `requestDisable()`, which
+records `disabledUntil = now + 24h`. A live countdown is displayed. **There is no cancel button.**
+Blocking stays fully active for those 24 hours; only once the countdown expires does blocking
+actually stop.
 
 **Re-enabling is free.** The popup's **Enable** button sets `blockingEnabled: true` and clears
 `disabledUntil` immediately — no password, no typing, no waiting. Getting back on the wagon should
@@ -177,5 +181,5 @@ issues** section listing defects found during verification.
 
 ## Version
 
-`v0.1.0` — core only. No email notifications, stealth mode, per-site redirects, statistics, or
+`v1.0.0` — core only. No email notifications, stealth mode, per-site redirects, statistics, or
 temporary override.

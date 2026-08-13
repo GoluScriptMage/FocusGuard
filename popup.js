@@ -15,6 +15,8 @@
   function render() {
     var s = store.getCached();
     var now = Date.now();
+    // K-13: status reflects the master switch OR an elapsed 24h delay.
+    var off = s.blockingEnabled === false || store.isDisabledNow();
     var disabling = s.disabledUntil && now < s.disabledUntil;
 
     if (disabling) {
@@ -25,20 +27,15 @@
       }
       els.toggle.textContent = 'Disabling…';
       els.toggle.disabled = true;
-    } else if (store.isDisabledNow()) {
+    } else if (off) {
       els.status.textContent = 'Blocking is OFF.';
       els.countdown.hidden = true;
       els.toggle.textContent = 'Enable blocking';
       els.toggle.disabled = false;
-    } else if (s.blockingEnabled) {
+    } else {
       els.status.textContent = 'Blocking is ON.';
       els.countdown.hidden = true;
       els.toggle.textContent = 'Disable blocking';
-      els.toggle.disabled = false;
-    } else {
-      els.status.textContent = 'Blocking is OFF.';
-      els.countdown.hidden = true;
-      els.toggle.textContent = 'Enable blocking';
       els.toggle.disabled = false;
     }
 

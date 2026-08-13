@@ -393,14 +393,30 @@
     return c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  // ---------------------------------------------------------- disable flow
-  function runDisableFlow() {
-    return requirePassword({ title: 'Confirm your password' }).then(function (ok) {
+  // ------------------------------------------------------- gate + flows
+  // Password + 200-char typing. Resolves true only after both gates pass.
+  // Does NOT perform any state change — the caller decides what to do next.
+  function runGateFlow(opts) {
+    opts = opts || {};
+    return requirePassword({ title: opts.title || 'Confirm your password' }).then(function (ok) {
       if (!ok) return false;
-      return requireTyping().then(function (t) {
-        if (!t) return false;
-        return store.requestDisable().then(function () { return true; });
-      });
+      return requireTyping().then(function (t) { return t; });
+    });
+  }
+
+  // Disable blocking: full 3-gate flow (password -> typing -> 24h delay).
+  function runDisableFlow() {
+    return runGateFlow({ title: 'Confirm your password' }).then(function (ok) {
+      if (!ok) return false;
+      return store.requestDisable().then(function () { return true; });
+    });
+  }
+
+  // Delete a saved item: same 3-gate flow, then arm a 24h pending deletion.
+  function runDeleteFlow(kind, value) {
+    return runGateFlow({ title: 'Confirm your password to delete' }).then(function (ok) {
+      if (!ok) return false;
+      return store.requestDelete(kind, value).then(function () { return true; });
     });
   }
 
@@ -408,7 +424,9 @@
     hasPassword: function () { var s = store.getCached(); return !!(s && s.password); },
     requirePassword: requirePassword,
     requireTyping: requireTyping,
+    runGateFlow: runGateFlow,
     runDisableFlow: runDisableFlow,
+    runDeleteFlow: runDeleteFlow,
     formatRemaining: formatRemaining,
     startCountdown: startCountdown,
     toast: toast,
@@ -450,18 +468,35 @@
       setupStepper(mode);
       setupNav(mode);
 
-      var after = function () {
-        if (mode === 'settings') renderStatus();
-      };
+      // Apply any deletion whose 24h wait elapsed while the page was closed.
+      store.applyPendingDelete().then(function (applied) {
+        if (applied) FG.ui.toast('Scheduled removal applied.', 'ok');
+      });
 
-      if (!firstRun) {
-        FG.ui.requirePassword({ title: 'Unlock settings' }).then(function (ok) {
-          if (!ok) { document.getElementById('fg-mode-label').textContent = 'Locked — close and reopen to retry'; loading.hidden = true; root.hidden = false; }
-          else after();
+      // Settings mode: start LOCKED. The only actions shown are "Change settings"
+      // and "Disable Blocking", both of which require the 3-gate flow. Passing
+      // "Change settings" unlocks the editor for instant edits this session.
+      if (mode === 'settings') {
+        root.dataset.unlocked = 'false';
+        wireSettingsAutoSave();
+        renderStatus();
+        renderPending();
+        document.getElementById('fg-change').addEventListener('click', function () {
+          FG.ui.runGateFlow().then(function (ok) {
+            if (ok) { root.dataset.unlocked = 'true'; FG.ui.toast('Settings unlocked — edit freely.', 'ok'); }
+          });
         });
-      } else {
-        after();
+        document.getElementById('fg-disable-lock').addEventListener('click', function () {
+          FG.ui.runDisableFlow().then(function (ok) {
+            if (ok) { FG.ui.toast('24-hour disable countdown started.', 'ok'); renderStatus(); }
+          });
+        });
       }
+
+      // Keep status + pending countdowns live while the page is open.
+      setInterval(function () {
+        if (mode === 'settings') { renderStatus(); renderPending(); }
+      }, 1000);
     });
   }
 
@@ -475,10 +510,19 @@
       chip.addEventListener('click', function () {
         var arr = store.getCached().blockedSites.slice();
         var i = arr.indexOf(site);
-        if (i === -1) arr.push(site); else arr.splice(i, 1);
-        store.set({ blockedSites: arr });
-        chip.setAttribute('aria-pressed', i === -1 ? 'true' : 'false');
-        renderPresets(store.getCached());
+        if (i === -1) {
+          arr.push(site);
+          store.set({ blockedSites: arr });
+          chip.setAttribute('aria-pressed', 'true');
+          renderPresets(store.getCached());
+        } else {
+          var arr2 = store.getCached().blockedSites.slice();
+          var j = arr2.indexOf(site);
+          if (j !== -1) arr2.splice(j, 1);
+          store.set({ blockedSites: arr2 });
+          chip.setAttribute('aria-pressed', 'false');
+          renderPresets(store.getCached());
+        }
       });
       wrap.appendChild(chip);
     });
@@ -519,6 +563,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (btn) {
       btn.addEventListener('click', function () {
         var kind = this.getAttribute('data-days');
+        if (kind === 'none') { store.set({ schedule: { days: [] } }); renderDays(store.getCached()); return; }
         var days = kind === 'every' ? [1, 2, 3, 4, 5, 6, 7] : kind === 'weekdays' ? [1, 2, 3, 4, 5] : [];
         store.set({ schedule: { days: days } });
         renderDays(store.getCached());
@@ -554,13 +599,15 @@
   }
 
   function setImgMode(mode) {
+    var prevEl = document.querySelector('#fg-img-mode .seg[aria-pressed="true"]');
+    var prevMode = prevEl ? prevEl.getAttribute('data-mode') : 'url';
     Array.prototype.forEach.call(document.querySelectorAll('#fg-img-mode .seg'), function (seg) {
       seg.setAttribute('aria-pressed', seg.getAttribute('data-mode') === mode ? 'true' : 'false');
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-img]'), function (f) {
       f.hidden = f.getAttribute('data-img') !== mode;
     });
-    if (mode === 'none') store.set({ blockImageUrl: '' });
+    if (mode === 'none') { store.set({ blockImageUrl: '' }); return; }
   }
 
   function processImage(file, cb) {
@@ -595,12 +642,12 @@
   }
 
   function setupStepper(mode) {
+    var nav = document.getElementById('fg-stepper');
+    nav.innerHTML = '';
+    if (mode !== 'wizard') { nav.hidden = true; return; } // settings = flat page, no stepper
     var steps = [
       [1, 'Sites'], [2, 'Schedule'], [3, 'Image'], [4, 'Redirect'], [5, 'Password']
     ];
-    if (mode === 'settings') steps.push([6, 'Disable']);
-    var nav = document.getElementById('fg-stepper');
-    nav.innerHTML = '';
     steps.forEach(function (st) {
       var s = el('div', { class: 'step', text: st[1] });
       s.setAttribute('data-step', String(st[0]));
@@ -625,9 +672,11 @@
         else finishWizard();
       });
     } else {
-      next.hidden = true; back.hidden = true; save.hidden = false;
-      showStep(1);
-      save.addEventListener('click', function () { saveSettings(); });
+      // Settings mode: one scrollable page. No stepper, no Next/Back, no Save
+      // (everything auto-saves). Just make sure every card is visible.
+      document.getElementById('fg-stepper').hidden = true;
+      back.hidden = true; next.hidden = true; save.hidden = true;
+      Array.prototype.forEach.call(document.querySelectorAll('.card'), function (c) { c.hidden = false; });
     }
   }
 
@@ -739,6 +788,64 @@
     });
   }
 
+  // In settings mode the Save button is hidden, so edits must persist on their
+  // own. Adds/changes save instantly; deletions go through the 3-gate flow.
+  function isValidHHMM(v) {
+    return /^\d{1,2}:\d{2}$/.test(v) && (function () {
+      var m = /^(\d{1,2}):(\d{2})$/.exec(v);
+      var h = +m[1], mi = +m[2];
+      return h >= 0 && h <= 23 && mi >= 0 && mi <= 59;
+    })();
+  }
+
+  function wireSettingsAutoSave() {
+    var start = document.getElementById('fg-start');
+    var end = document.getElementById('fg-end');
+    var smsg = document.getElementById('fg-schedule-msg');
+    function saveSchedule() {
+      if (!isValidHHMM(start.value) || !isValidHHMM(end.value)) {
+        smsg.textContent = 'Enter a valid HH:MM time.';
+        return;
+      }
+      smsg.textContent = '';
+      var s = store.getCached();
+      store.set({ schedule: { start: start.value, end: end.value, days: s.schedule.days } });
+      FG.ui.toast('Schedule saved.', 'ok');
+    }
+    start.addEventListener('change', saveSchedule);
+    end.addEventListener('change', saveSchedule);
+
+    var redirect = document.getElementById('fg-redirect');
+    var rmsg = document.getElementById('fg-redirect-msg');
+    redirect.addEventListener('change', function () {
+      var v = redirect.value.trim();
+      try {
+        var u = new URL(v);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') { rmsg.textContent = 'Must be http(s).'; return; }
+        if (hostBlocked(u.hostname)) { rmsg.textContent = 'That URL is itself blocked — pick a safe site.'; return; }
+      } catch (e) { rmsg.textContent = 'Invalid URL.'; return; }
+      rmsg.textContent = '';
+      store.set({ redirectUrl: v });
+      FG.ui.toast('Redirect saved.', 'ok');
+    });
+
+    var pw = document.getElementById('fg-pw');
+    var pw2 = document.getElementById('fg-pw2');
+    var pmsg = document.getElementById('fg-pw-msg');
+    function savePw() {
+      if (!pw.value && !pw2.value) { pmsg.textContent = ''; return; }
+      if (pw.value.length < 6) { pmsg.textContent = 'Password must be at least 6 characters.'; return; }
+      if (pw.value !== pw2.value) { pmsg.textContent = 'Passwords do not match.'; return; }
+      pmsg.textContent = '';
+      store.setPassword(pw.value).then(function () {
+        pw.value = ''; pw2.value = '';
+        FG.ui.toast('Password updated.', 'ok');
+      });
+    }
+    pw.addEventListener('change', savePw);
+    pw2.addEventListener('change', savePw);
+  }
+
   function collectPatch() {
     var sites = store.getCached().blockedSites;
     var start = document.getElementById('fg-start').value;
@@ -757,13 +864,15 @@
     var line = document.getElementById('fg-status-line');
     var btn = document.getElementById('fg-disable');
     var card = document.getElementById('fg-countdown-card');
+    // K-13: status must reflect the master switch OR the elapsed 24h delay.
+    var off = s.blockingEnabled === false || FG.store.isDisabledNow();
     if (s.disabledUntil && Date.now() < s.disabledUntil) {
       line.textContent = 'Disabling in progress — blocking still active until the delay ends.';
       btn.hidden = true;
       card.hidden = false;
       FG.ui.startCountdown(document.getElementById('fg-countdown'), s.disabledUntil);
     } else {
-      line.textContent = s.blockingEnabled === false ? 'Blocking is OFF.' : 'Blocking is ON.';
+      line.textContent = off ? 'Blocking is OFF.' : 'Blocking is ON.';
       btn.hidden = false;
       card.hidden = true;
     }
@@ -772,6 +881,29 @@
         if (ok) { FG.ui.toast('24-hour disable countdown started.', 'ok'); renderStatus(); }
       });
     };
+
+    // Mirror the same state on the locked entry card.
+    var lockedStatus = document.getElementById('fg-locked-status');
+    if (lockedStatus) {
+      if (s.disabledUntil && Date.now() < s.disabledUntil) lockedStatus.textContent = 'Disabling in progress — blocking still active.';
+      else lockedStatus.textContent = off ? 'Blocking is OFF.' : 'Blocking is ON.';
+    }
+  }
+
+  function renderPending() {
+    var p = store.getCached().pendingDelete;
+    var card = document.getElementById('fg-pending-card');
+    if (!card) return;
+    var show = !!(p && p.until > Date.now());
+    // Inline !important overrides the settings-mode ".card[hidden]{display:flex}"
+    // rule so the card can be genuinely hidden when nothing is pending.
+    card.style.setProperty('display', show ? 'flex' : 'none', 'important');
+    if (!show) return;
+    var label = p.kind === 'site' ? ('“' + p.value + '” will stop being blocked') :
+      p.kind === 'days' ? 'All active days will clear' :
+      p.kind === 'image' ? 'The block image will clear' : 'A saved item will be removed';
+    document.getElementById('fg-pending-label').textContent = label + ' in:';
+    FG.ui.startCountdown(document.getElementById('fg-pending-countdown'), p.until);
   }
 
   if (document.readyState !== 'loading') maybeInit();

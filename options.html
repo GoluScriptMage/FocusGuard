@@ -27,7 +27,23 @@
 
     <nav id="fg-stepper" class="fg-stepper" aria-label="Setup steps"></nav>
 
-    <form id="fg-form" autocomplete="off">
+    <!-- Locked entry (settings mode only): two gated actions -->
+  <section class="card card--lock" id="fg-locked">
+    <div class="card__head">
+      <span class="card__index" aria-hidden="true">!</span>
+      <div class="card__heading">
+        <h2>Settings are protected</h2>
+        <p class="fg-hint">These settings keep you on track. To change them or turn blocking off, pass the gate first.</p>
+      </div>
+    </div>
+    <div id="fg-locked-status" class="fg-status">Blocking is ON.</div>
+    <div class="fg-inline">
+      <button type="button" id="fg-change" class="btn btn--primary">Change settings</button>
+      <button type="button" id="fg-disable-lock" class="btn btn--danger">Disable Blocking</button>
+    </div>
+  </section>
+
+  <form id="fg-form" autocomplete="off">
       <!-- Step 1 — Blocked sites -->
       <section class="card" data-step="1" aria-labelledby="fg-t1">
         <div class="card__head">
@@ -157,7 +173,7 @@
           <span class="card__index" aria-hidden="true">5</span>
           <div class="card__heading">
             <h2 id="fg-t5">Password</h2>
-            <p class="fg-hint">Required to open settings and to disable blocking. There is no recovery — don't forget it.</p>
+            <p class="fg-hint">Used for the delete and disable gates. There is no recovery — don't forget it.</p>
           </div>
         </div>
 
@@ -181,7 +197,7 @@
           <span class="card__index" aria-hidden="true">6</span>
           <div class="card__heading">
             <h2 id="fg-t6">Danger zone</h2>
-            <p class="fg-hint">Turning blocking off takes your password, a typing challenge, and a 24-hour delay. It cannot be cancelled once started.</p>
+            <p class="fg-hint">Turning blocking off — or deleting a saved site / clearing all days — takes your password, a typing challenge, and a 24-hour delay. It cannot be cancelled once started.</p>
           </div>
         </div>
 
@@ -195,6 +211,19 @@
           <p>Blocking stays ON until the delay ends. No cancellation.</p>
           <div id="fg-countdown" class="fg-countdown">23h 59m 59s</div>
         </div>
+      </section>
+
+      <!-- Scheduled removals (gated deletions waiting out their 24h) -->
+      <section class="card card--pending" id="fg-pending-card" data-step="7" hidden>
+        <div class="card__head">
+          <span class="card__index" aria-hidden="true">!</span>
+          <div class="card__heading">
+            <h2>Scheduled removal</h2>
+            <p class="fg-hint">A deletion you approved is waiting out its 24-hour delay. It cannot be cancelled.</p>
+          </div>
+        </div>
+        <p id="fg-pending-label" class="fg-status"></p>
+        <div id="fg-pending-countdown" class="fg-countdown">23h 59m 59s</div>
       </section>
     </form>
 

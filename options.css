@@ -389,15 +389,37 @@ code {
     var(--surface);
 }
 .card--danger::before { background: linear-gradient(90deg, transparent, rgba(255, 107, 107, 0.4), transparent); }
-.card--danger .card__index {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: rgba(255, 107, 107, 0.3);
-}
+  .card--danger .card__index {
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-color: rgba(255, 107, 107, 0.3);
+  }
 
-/* settings mode: every card is visible, so stagger the entrance */
-#fg-options[data-mode="settings"] .card[hidden] { display: flex !important; }
-#fg-options[data-mode="settings"] .card:nth-of-type(2) { animation-delay: 45ms; }
+  /* scheduled (gated) deletion waiting out its 24h delay */
+  .card--pending {
+    border-color: rgba(245, 196, 81, 0.3);
+    background:
+      linear-gradient(180deg, rgba(245, 196, 81, 0.07), rgba(255, 255, 255, 0.012)),
+      var(--surface);
+  }
+  .card--pending::before { background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.45), transparent); }
+  .card--pending .card__index {
+    color: var(--warn);
+    background: rgba(245, 196, 81, 0.12);
+    border-color: rgba(245, 196, 81, 0.35);
+  }
+  #fg-pending-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* settings mode: every card is visible, so stagger the entrance */
+  #fg-options[data-mode="settings"] .card:nth-of-type(2) { animation-delay: 45ms; }
 #fg-options[data-mode="settings"] .card:nth-of-type(3) { animation-delay: 90ms; }
 #fg-options[data-mode="settings"] .card:nth-of-type(4) { animation-delay: 135ms; }
 #fg-options[data-mode="settings"] .card:nth-of-type(5) { animation-delay: 180ms; }
@@ -803,8 +825,26 @@ input[type="file"]::file-selector-button:hover { background: rgba(255, 255, 255,
 }
 
 /* ------------------------------------------------------------------ footer */
-.fg-footer {
-  position: sticky;
+  /* ----- locked entry view (settings mode) ----- */
+  #fg-locked { display: none; }
+  .card--lock {
+    border-color: rgba(111, 141, 255, 0.28);
+    background:
+      linear-gradient(180deg, rgba(111, 141, 255, 0.08), rgba(255, 255, 255, 0.012)),
+      var(--surface);
+  }
+  .card--lock .card__index {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: rgba(111, 141, 255, 0.4);
+  }
+  /* settings mode: locked shows ONLY the lock card; unlocked shows the editor */
+  #fg-options[data-mode="settings"][data-unlocked="false"] #fg-locked { display: flex; }
+  #fg-options[data-mode="settings"][data-unlocked="false"] #fg-form { display: none; }
+  #fg-options[data-mode="settings"][data-unlocked="true"] #fg-locked { display: none; }
+
+  .fg-footer {
+    position: sticky;
   bottom: 10px;
   z-index: 20;
   display: flex;
@@ -830,7 +870,7 @@ input[type="file"]::file-selector-button:hover { background: rgba(255, 255, 255,
   line-height: 1.4;
 }
 #fg-options[data-mode="wizard"] .fg-footnote::before { content: "Sites, days and image save the moment you pick them."; }
-#fg-options[data-mode="settings"] .fg-footnote::before { content: "Times, redirect and password need Save."; }
+  #fg-options[data-mode="settings"] .fg-footnote::before { content: "All changes save automatically. Deleting a site or clearing days is gated."; }
 
 /* nothing to go back to on the first step */
 #fg-options:has(#fg-stepper .step:first-child.active) #fg-back { opacity: 0.4; }

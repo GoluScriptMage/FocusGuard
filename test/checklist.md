@@ -1,6 +1,6 @@
 # FocusGuard — Manual Test Checklist
 
-Version under test: **v0.1.0**
+Version under test: **v1.0.0**
 Target: **Zen Browser** (Firefox-based, Gecko ≥ 115)
 Tester: ______________   Date: ______________   Build/commit: ______________
 
@@ -66,7 +66,7 @@ Two caveats on that load test:
 | 1.1 | Open Zen → `about:debugging` → **This Firefox** | Debugging page loads | ☐ |
 | 1.2 | **Load Temporary Add-on…** → select repo-root `manifest.json` | FocusGuard listed; no red error banner; no "There was an error during installation" dialog | ☐ |
 | 1.3 | Click **Inspect** → **Console** tab | Zero errors and zero warnings from the extension. Specifically no `ReferenceError: FG is not defined`, no `TypeError: ... is undefined` | ☐ |
-| 1.4 | In the same console run `browser.runtime.getManifest().version` | `"0.1.0"` | ☐ |
+| 1.4 | In the same console run `browser.runtime.getManifest().version` | `"1.0.0"` | ☐ |
 | 1.5 | In the same console run `FG.store.getCached()` | Returns the settings object, not `undefined` | ☐ |
 | 1.6 | Confirm the toolbar action icon renders (not a generic puzzle piece) | Custom icon visible | ☐ |
 | 1.7 | Click the toolbar icon → popup opens; right-click → **Inspect** the popup | Popup renders; popup console clean | ☐ |
