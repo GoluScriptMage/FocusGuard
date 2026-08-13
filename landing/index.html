@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FocusGuard — Decide once. Let the schedule hold the line.</title>
+<meta name="description" content="FocusGuard is a time-based site blocker for Zen Browser and Firefox. It front-loads friction so turning it off is a deliberate, multi-step act — and getting back on track is always free." />
+<meta name="color-scheme" content="dark" />
+<style>
+  :root {
+    --bg: #07080c;
+    --bg-2: #0b0d14;
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --hairline: rgba(255, 255, 255, 0.10);
+    --hairline-strong: rgba(255, 255, 255, 0.18);
+    --text: #eef1f8;
+    --text-dim: #aab2c5;
+    --text-faint: #7c859b;
+
+    --accent-1: #6f8dff;
+    --accent-2: #9d6bff;
+    --accent-grad: linear-gradient(135deg, #6f8dff 0%, #9d6bff 100%);
+    --accent-soft: rgba(111, 141, 255, 0.16);
+
+    --ok: #35d399;
+    --danger: #ff6b6b;
+
+    --radius-sm: 10px;
+    --radius: 16px;
+    --radius-lg: 24px;
+
+    --maxw: 1120px;
+    --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.85);
+    --shadow-lift: 0 36px 80px -30px rgba(0, 0, 0, 0.9);
+
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell,
+      "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo,
+      Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Subtle ambient glows */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(60rem 60rem at 12% -10%, rgba(111, 141, 255, 0.14), transparent 60%),
+      radial-gradient(50rem 50rem at 95% 5%, rgba(157, 107, 255, 0.12), transparent 60%),
+      radial-gradient(40rem 40rem at 50% 120%, rgba(53, 211, 153, 0.06), transparent 60%);
+    pointer-events: none;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 75%);
+    pointer-events: none;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: clamp(18px, 5vw, 40px);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-weight: 600;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: var(--accent-grad);
+  }
+
+  h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0; }
+
+  h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); font-weight: 700; }
+  h3 { font-size: 1.18rem; font-weight: 650; }
+
+  p { margin: 0; color: var(--text-dim); }
+
+  .gradient-text {
+    background: var(--accent-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.96rem;
+    padding: 13px 22px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent-grad);
+    color: #0a0b12;
+    box-shadow: 0 10px 30px -10px rgba(111, 141, 255, 0.6);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -12px rgba(111, 141, 255, 0.75); }
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--hairline);
+  }
+  .btn-ghost:hover { transform: translateY(-2px); border-color: var(--hairline-strong); background: var(--surface-2); }
+  .btn-sm { padding: 9px 16px; font-size: 0.88rem; }
+
+  /* ---------- Nav ---------- */
+  header.nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    background: rgba(7, 8, 12, 0.72);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 66px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -0.01em; font-size: 1.06rem; }
+  .brand svg { display: block; }
+  .nav-cta { display: flex; align-items: center; gap: 10px; }
+  .nav-toggle {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    width: 42px; height: 42px;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* ---------- Sections ---------- */
+  section { padding-block: clamp(60px, 9vw, 120px); }
+  .section-head { max-width: 720px; margin-bottom: 48px; }
+  .section-head h2 { margin-top: 14px; }
+  .section-head p { margin-top: 16px; font-size: 1.06rem; }
+
+  /* ---------- Hero ---------- */
+  .hero { padding-block: clamp(56px, 8vw, 96px) clamp(40px, 6vw, 80px); }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+  .hero h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 750; }
+  .hero .lead { margin-top: 22px; font-size: clamp(1.05rem, 2vw, 1.22rem); color: var(--text-dim); max-width: 36ch; }
+  .hero-actions { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .hero-trust { margin-top: 26px; display: flex; gap: 22px; flex-wrap: wrap; color: var(--text-faint); font-size: 0.86rem; }
+  .hero-trust span { display: inline-flex; align-items: center; gap: 7px; }
+
+  /* Block page mock */
+  .mock {
+    position: relative;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    background: linear-gradient(180deg, #0d0f17, #090a10);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    aspect-ratio: 4 / 3.1;
+  }
+  .mock .mock-bar {
+    display: flex; align-items: center; gap: 7px;
+    padding: 12px 16px; border-bottom: 1px solid var(--hairline);
+  }
+  .mock .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--hairline-strong); }
+  .mock .url {
+    margin-left: 10px; flex: 1; height: 22px; border-radius: 7px;
+    background: var(--surface); border: 1px solid var(--hairline);
+    display: flex; align-items: center; padding-inline: 10px;
+    font-size: 0.72rem; color: var(--text-faint); font-family: var(--mono);
+  }
+  .mock-body {
+    position: absolute; inset: 48px 0 0 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+    background:
+      radial-gradient(30rem 18rem at 50% 36%, rgba(157, 107, 255, 0.20), transparent 60%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 12px, transparent 12px 24px);
+  }
+  .mock-body .shield { color: var(--accent-1); opacity: 0.9; }
+  .mock-body h4 { margin: 14px 0 4px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+  .mock-body .sub { color: var(--text-faint); font-size: 0.86rem; max-width: 26ch; }
+  .mock-count {
+    margin-top: 18px; font-family: var(--mono); font-size: 2.2rem; font-weight: 700;
+    color: var(--text); letter-spacing: 0.04em;
+  }
+  .mock-count small { display: block; font-size: 0.66rem; letter-spacing: 0.18em; color: var(--text-faint); text-transform: uppercase; margin-top: 4px; font-family: var(--font); }
+  .mock-redirect {
+    margin-top: 14px; font-size: 0.78rem; color: var(--text-faint);
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .mock-redirect b { color: var(--ok); font-weight: 600; }
+
+  /* ---------- Card grids ---------- */
+  .grid { display: grid; gap: 18px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--hairline-strong); background: var(--surface-2); }
+  .card .ic {
+    width: 46px; height: 46px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--accent-soft);
+    border: 1px solid var(--hairline);
+    color: var(--accent-1);
+    margin-bottom: 16px;
+  }
+  .card h3 { margin-bottom: 8px; }
+  .card p { font-size: 0.95rem; }
+
+  /* ---------- Steps ---------- */
+  .steps { counter-reset: step; }
+  .step {
+    display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start;
+    padding: 24px; border-radius: var(--radius);
+    background: var(--surface); border: 1px solid var(--hairline);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .step:hover { transform: translateY(-3px); border-color: var(--hairline-strong); }
+  .step .num {
+    counter-increment: step;
+    width: 44px; height: 44px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 1.1rem;
+    background: var(--accent-grad); color: #0a0b12;
+    box-shadow: 0 8px 24px -10px rgba(111, 141, 255, 0.7);
+  }
+  .step .num::before { content: counter(step); }
+  .step h3 { margin-bottom: 6px; }
+  .step p { font-size: 0.96rem; }
+
+  /* ---------- Gate flow ---------- */
+  .gates { background: linear-gradient(180deg, rgba(157,107,255,0.05), transparent 60%); }
+  .gate-flow {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; margin-top: 8px; position: relative;
+  }
+  .gate {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+  }
+  .gate .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent-1); font-weight: 700; margin-bottom: 14px;
+  }
+  .gate h3 { margin-bottom: 10px; }
+  .gate p { font-size: 0.94rem; }
+  .gate .meta {
+    margin-top: 16px; font-size: 0.82rem; color: var(--text-faint);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .gate .meta span { display: inline-flex; align-items: center; gap: 8px; }
+  .gate-arrow {
+    position: absolute; top: 50%; right: -12px; transform: translateY(-50%);
+    color: var(--accent-2); z-index: 2;
+  }
+  .gate:nth-child(2) .gate-arrow { display: none; }
+  .gate-final {
+    margin-top: 22px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 22px; border-radius: var(--radius);
+    border: 1px dashed var(--hairline-strong);
+    background: rgba(255,107,107,0.05);
+    color: var(--text-dim); font-size: 0.95rem;
+  }
+  .gate-final svg { color: var(--danger); flex: none; }
+
+  .gate-why {
+    margin-top: 40px;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 18px;
+  }
+  .gate-why .card { padding: 22px; }
+
+  .lockquote {
+    margin-top: 48px;
+    max-width: 760px;
+    font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--text);
+    border-left: 2px solid var(--accent-2);
+    padding-left: 22px;
+  }
+  .lockquote .gradient-text { font-weight: 700; }
+
+  /* ---------- Re-enable callout ---------- */
+  .reenable {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    background:
+      radial-gradient(40rem 20rem at 90% 0%, rgba(53,211,153,0.12), transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015));
+    padding: clamp(28px, 5vw, 48px);
+    display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center;
+  }
+  .reenable .ic {
+    width: 64px; height: 64px; border-radius: 18px;
+    display: grid; place-items: center;
+    background: rgba(53,211,153,0.14); border: 1px solid rgba(53,211,153,0.3);
+    color: var(--ok); flex: none;
+  }
+  .reenable h3 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin-bottom: 8px; }
+  .reenable p { font-size: 1.02rem; }
+
+  /* ---------- FAQ ---------- */
+  .faq-list { display: grid; gap: 12px; max-width: 860px; }
+  details.faq {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 4px 22px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  details.faq[open] { border-color: var(--hairline-strong); background: var(--surface-2); }
+  details.faq summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 0; font-weight: 600; font-size: 1.04rem;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq .chev { transition: transform 0.25s ease; color: var(--text-faint); flex: none; }
+  details.faq[open] .chev { transform: rotate(180deg); }
+  details.faq .answer { padding: 0 0 20px; color: var(--text-dim); font-size: 0.98rem; }
+
+  /* ---------- CTA ---------- */
+  .final-cta {
+    text-align: center;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    background:
+      radial-gradient(50rem 24rem at 50% -20%, rgba(111,141,255,0.18), transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    padding: clamp(40px, 7vw, 80px) 24px;
+  }
+  .final-cta h2 { font-size: clamp(1.9rem, 5vw, 3rem); }
+  .final-cta p { margin: 18px auto 30px; max-width: 52ch; font-size: 1.08rem; }
+  .final-cta .actions { display: inline-flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+
+  .install-note {
+    margin-top: 26px; font-size: 0.85rem; color: var(--text-faint);
+    font-family: var(--mono);
+    display: inline-flex; align-items: center; gap: 9px;
+    background: var(--surface); border: 1px solid var(--hairline);
+    padding: 10px 16px; border-radius: 10px;
+  }
+
+  /* ---------- Footer ---------- */
+  footer.site {
+    border-top: 1px solid var(--hairline);
+    padding-block: 40px 60px;
+    color: var(--text-faint);
+    font-size: 0.88rem;
+  }
+  .foot-grid { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  .foot-grid .brand { color: var(--text); }
+  .foot-small { margin-top: 18px; font-size: 0.8rem; color: var(--text-faint); max-width: 70ch; }
+
+  /* ---------- Reveal animation ---------- */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 920px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .mock { max-width: 460px; margin-inline: auto; width: 100%; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .gate-flow { grid-template-columns: 1fr; }
+    .gate-arrow { display: none !important; }
+    .gate-why { grid-template-columns: 1fr; }
+    .reenable { grid-template-columns: 1fr; text-align: left; }
+  }
+  @media (max-width: 640px) {
+    .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    .nav-cta .btn-ghost { display: none; }
+    .nav-toggle { display: inline-grid; place-items: center; }
+    .nav-cta .btn-primary { display: none; }
+    .nav-cta.open .btn-primary { display: inline-flex; }
+    .nav-cta.open {
+      position: absolute; top: 66px; right: 16px; left: 16px;
+      flex-direction: column; align-items: stretch; gap: 10px;
+      background: rgba(11,13,20,0.97); border: 1px solid var(--hairline);
+      border-radius: var(--radius); padding: 14px; backdrop-filter: blur(14px);
+    }
+    .nav-cta.open .btn-ghost { display: inline-flex; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    * { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+  @media (prefers-contrast: more) {
+    :root { --hairline: rgba(255,255,255,0.4); --text-dim: #d7dded; --text-faint: #c2c9d8; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="FocusGuard home">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6f8dff"/>
+            <stop offset="1" stop-color="#9d6bff"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="url(#lg)" stroke-width="1.6" fill="rgba(111,141,255,0.12)"/>
+        <path d="M9.2 11.8 11 13.6l3.8-3.9" stroke="url(#lg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      FocusGuard
+    </a>
+    <nav class="nav-cta" id="navCta" aria-label="Primary">
+      <a class="btn btn-ghost btn-sm" href="#how">How it works</a>
+      <a class="btn btn-ghost btn-sm" href="#gates">The gates</a>
+      <a class="btn btn-primary btn-sm" href="#install">Get FocusGuard</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navCta" aria-label="Toggle navigation">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Manifest V3 · Zen &amp; Firefox 115+</span>
+        <h1 id="hero-h">Decide once. <span class="gradient-text">Let the schedule hold the line.</span></h1>
+        <p class="lead">FocusGuard is a time-based site blocker that front-loads friction. Turning it off takes a password, a paragraph you retype by hand, and a full day of waiting. Getting back on track is always one click.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">
+            Get FocusGuard
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#why">Why it works</a>
+        </div>
+        <div class="hero-trust">
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="#35d399" stroke-width="1.6"/></svg>
+            No network calls
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="#35d399" stroke-width="1.6"/></svg>
+            No accounts, no tracking
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="#35d399" stroke-width="1.6"/></svg>
+            Runs entirely local
+          </span>
+        </div>
+      </div>
+
+      <!-- Block page mock -->
+      <div class="mock" role="img" aria-label="Illustration of the FocusGuard full-screen block page showing a shield, a countdown timer, and a redirect to a safe site.">
+        <div class="mock-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="url">youtube.com — blocked</span>
+        </div>
+        <div class="mock-body">
+          <svg class="shield" width="58" height="58" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="currentColor" stroke-width="1.4" fill="rgba(111,141,255,0.12)"/>
+            <circle cx="12" cy="11" r="2.4" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 13.4V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <h4>Not now.</h4>
+          <p class="sub">You set this time aside. The schedule is holding the line for you.</p>
+          <div class="mock-count">00:07<small>Returning you to</small></div>
+          <div class="mock-redirect">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#35d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>→ <b>github.com</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ THE PROBLEM / WHY ============ -->
+  <section id="why" aria-labelledby="why-h">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">The problem</span>
+        <h2 id="why-h">Distraction isn't a willpower problem. <span class="gradient-text">It's a design problem.</span></h2>
+        <p>The sites we want to avoid are engineered to be one tap away and to pull us back endlessly. In the moment — the "hot" self — our resolve is no match for a feed built by thousands of engineers. Later, in the calm "cold" self, we promise we'll do better tomorrow. FocusGuard is a commitment device that lets the cold self set the rules before the hot self shows up.</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Willpower is the wrong tool</h3>
+          <p>Every "just one quick look" is a fresh decision against a product designed to win. Decision fatigue is real, and the deck is stacked against the distracted moment.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Friction changes behavior</h3>
+          <p>When the easy, impulsive path becomes a deliberate, multi-step act, the urge usually passes before you finish climbing the wall. That gap is the whole point.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 11.8 11 13.6l3.8-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Commitment, not punishment</h3>
+          <p>You decide once, calmly, when it's easy. Then the system holds the line on your behalf — so the hard moment doesn't get to negotiate with you.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2 id="how-h">Set it, then forget the fight.</h2>
+        <p>Four moving parts, none of them complicated. The complexity lives entirely in the off-switch — exactly where you want it.</p>
+      </div>
+      <div class="grid grid-2 steps">
+        <article class="step reveal">
+          <div class="num" aria-hidden="true"></div>
+          <div>
+            <h3>Set your schedule</h3>
+            <p>Pick a start and end time (HH:MM, window is [start, end)) and which days are active. Overnight ranges like 22:00 → 06:00 are fully supported. Inside the window you're protected; outside it, you browse freely.</p>
+          </div>
+        </article>
+        <article class="step reveal">
+          <div class="num" aria-hidden="true"></div>
+          <div>
+            <h3>Browse freely, get blocked on schedule</h3>
+            <p>Choose preset sites (youtube, x, reddit, instagram, tiktok, facebook, twitch, netflix, linkedin, discord, and more) or add any custom domain. Matching covers the exact host, its www. form, and <code style="font-family:var(--mono);font-size:.85em;color:var(--text)">*.domain</code> wildcards that catch subdomains.</p>
+          </div>
+        </article>
+        <article class="step reveal">
+          <div class="num" aria-hidden="true"></div>
+          <div>
+            <h3>The block page, not an error</h3>
+            <p>Hit a blocked site and you land on a full-screen page showing your own image and a live countdown. When it hits zero you're sent to a safe redirect URL you choose — by default <code style="font-family:var(--mono);font-size:.85em;color:var(--text)">github.com</code>.</p>
+          </div>
+        </article>
+        <article class="step reveal">
+          <div class="num" aria-hidden="true"></div>
+          <div>
+            <h3>The gate flow guards the off-switch</h3>
+            <p>Changing anything — or turning blocking off — requires passing three deliberate gates in order. Blocking stays fully active the entire time. This is the core idea, and it's the next section for a reason.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GATE FLOW (CORE) ============ -->
+  <section id="gates" class="gates" aria-labelledby="gates-h">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">The gate flow</span>
+        <h2 id="gates-h">Turning it off is meant to be hard.</h2>
+        <p>The settings page opens locked. It shows only two actions — <em>Change settings</em> and <em>Disable Blocking</em> — and both are gated. Passing "Change settings" unlocks the editor for instant edits that session; close and reopen, and it locks again. Disabling requires all three gates below, in order.</p>
+      </div>
+
+      <div class="gate-flow reveal">
+        <article class="gate" aria-labelledby="g1">
+          <span class="badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+            Gate 1
+          </span>
+          <h3 id="g1">Password</h3>
+          <p>Verify your password against a PBKDF2-SHA256 hash (250,000 iterations, random 16-byte salt). Three wrong attempts trigger a 30-second cooldown. The plaintext is never stored.</p>
+          <div class="meta">
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#35d399" stroke-width="1.6"/><path d="M8 12l2.5 2.5L16 9" stroke="#35d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Native hashing, no server</span>
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#35d399" stroke-width="1.6"/><path d="M8 12l2.5 2.5L16 9" stroke="#35d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>3 fails → 30s cooldown</span>
+          </div>
+        </article>
+
+        <svg class="gate-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+        <article class="gate" aria-labelledby="g2">
+          <span class="badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Gate 2
+          </span>
+          <h3 id="g2">200-character paragraph</h3>
+          <p>A fixed paragraph you must retype <em>exactly</em> — every character, space, and punctuation mark. Paste is useless here. A mismatch clears your text and an elapsed timer runs the whole time. The friction is the feature.</p>
+          <div class="meta">
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#35d399" stroke-width="1.6"/><path d="M8 12l2.5 2.5L16 9" stroke="#35d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>No paste — typed by hand</span>
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#35d399" stroke-width="1.6"/><path d="M8 12l2.5 2.5L16 9" stroke="#35d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Exact match, or start over</span>
+          </div>
+        </article>
+
+        <svg class="gate-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+        <article class="gate" aria-labelledby="g3">
+          <span class="badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Gate 3
+          </span>
+          <h3 id="g3">24-hour wait</h3>
+          <p>A live countdown begins — and there is no cancel button. Blocking stays fully active for the entire 24 hours. Only once the countdown expires does blocking actually stop. Disabling is the only path with this gate.</p>
+          <div class="meta">
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3M12 18v3" stroke="#ff6b6b" stroke-width="1.6" stroke-linecap="round"/><path d="M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="#ff6b6b" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="8" stroke="#ff6b6b" stroke-width="1.6"/></svg>No cancel, by design</span>
+            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3M12 18v3" stroke="#ff6b6b" stroke-width="1.6" stroke-linecap="round"/><path d="M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="#ff6b6b" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="8" stroke="#ff6b6b" stroke-width="1.6"/></svg>Blocking stays on the whole day</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="gate-final reveal">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span><strong>Change settings</strong> clears gates 1 &amp; 2 and unlocks the editor for the session. <strong>Disable Blocking</strong> clears all three and then starts the 24-hour countdown. Re-enabling — turning protection back on — needs none of it.</span>
+      </div>
+
+      <blockquote class="lockquote reveal">
+        By the time you'd climb through the gates, the urge has usually passed. That gap between impulse and access is the entire design. <span class="gradient-text">The point isn't to trap you. It's to give your calmer self the upper hand.</span>
+      </blockquote>
+
+      <div class="gate-why">
+        <article class="card reveal">
+          <h3>Why a password?</h3>
+          <p>A password is the quiet first wall. It stops the absent-minded click and forces a moment of intent before anything else happens.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Why 200 characters?</h3>
+          <p>Retyping a full paragraph by hand — no paste — costs real effort and real seconds. It's hard to lie to yourself through a wall of text you must reproduce exactly.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Why a whole day?</h3>
+          <p>The 24-hour delay makes the "off" decision a tomorrow-problem, not a now-problem. The hot self loses interest; the cold self can weigh it properly. No cancel means no bargaining.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features" aria-labelledby="feat-h">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Features</span>
+        <h2 id="feat-h">Serious, focused, local.</h2>
+        <p>Everything a commitment device should be — and nothing that spies on you.</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Schedule that fits your life</h3>
+          <p>Start/end times, any days of the week, and overnight ranges. The active window is [start, end), so edges behave predictably.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="6" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/><circle cx="10" cy="18" r="1.4" fill="currentColor"/></svg></div>
+          <h3>Custom sites + wildcards</h3>
+          <p>Block the preset list plus any domain you add. Matching covers exact host, www., and <code style="font-family:var(--mono);font-size:.82em;color:var(--text)">*.domain</code> wildcards for subdomains.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.6"/><path d="M10 14l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Full-screen block page</h3>
+          <p>Your own image, a live countdown, then a redirect to a safe site you pick. A calm wall, not a browser error.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 11.8 11 13.6l3.8-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Zero tracking</h3>
+          <p>No network calls, no analytics, no accounts. Your settings live in <code style="font-family:var(--mono);font-size:.82em;color:var(--text)">browser.storage</code> and never leave your machine.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 3 4 14h6l-1 7 9-11h-6l1-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          <h3>Instant re-enable</h3>
+          <p>One click re-enables blocking and clears any pending 24-hour delay immediately. Getting back on the wagon is never the hard part.</p>
+        </article>
+        <article class="card reveal">
+          <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10l-1 5a4 4 0 0 1-8 0L7 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 14v3M15 14v3M6 21h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Cross-session persistence</h3>
+          <p>Settings survive restarts in <code style="font-family:var(--mono);font-size:.82em;color:var(--text)">browser.storage.sync</code>. The lock resets when you reopen options, but your configuration stays put.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RE-ENABLE CALLOUT ============ -->
+  <section aria-labelledby="reenable-h">
+    <div class="wrap">
+      <div class="reenable reveal">
+        <div class="ic">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 3 4 14h6l-1 7 9-11h-6l1-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <h3 id="reenable-h">Why re-enabling is free</h3>
+          <p>The asymmetry is intentional. We make leaving hard because the hot self can't be trusted in the moment — but we make returning trivial, because the cold self deserves an easy path back. If getting focused again were effortful, the tool would punish the very person it's trying to help. The wall only faces one direction: outward.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Questions</span>
+        <h2 id="faq-h">Sensible answers.</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq reveal">
+          <summary>What if I forget my password? <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="answer">There is no recovery. Forgetting it means you cannot pass Gate 1, and the only way out is to remove the extension and clear its storage. Choose something you'll remember but the distracted version of you won't guess.</div>
+        </details>
+        <details class="faq reveal">
+          <summary>Can I block subdomains and custom sites? <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="answer">Yes. Beyond the preset list you can add any domain. Matching covers the exact host, its www. form, and <code style="font-family:var(--mono);font-size:.85em">*.domain</code> wildcards that catch subdomains — so blocking <code style="font-family:var(--mono);font-size:.85em">youtube.com</code> also catches <code style="font-family:var(--mono);font-size:.85em">music.youtube.com</code>.</div>
+        </details>
+        <details class="faq reveal">
+          <summary>Does it track me or send data anywhere? <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="answer">No. There are no network calls, no analytics, and no accounts. The only cryptography is local PBKDF2-SHA256 hashing of your password. Everything stays in your browser.</div>
+        </details>
+        <details class="faq reveal">
+          <summary>What happens during the 24-hour wait? <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="answer">Blocking stays fully active the entire time, with a live countdown and no cancel button. Only once the countdown expires does blocking actually stop — so you can't bargain your way out mid-wait.</div>
+        </details>
+        <details class="faq reveal">
+          <summary>Does it run on Firefox for Android? <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="answer">FocusGuard targets Zen Browser and Firefox 115+ on desktop via the Gecko engine and the blocking webRequest API. Mobile Firefox does not support that API in the same way, so it isn't a supported install target today.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA / INSTALL ============ -->
+  <section id="install" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="final-cta reveal">
+        <span class="eyebrow" style="justify-content:center;">Manifest V3 · Gecko</span>
+        <h2 id="install-h">Give your calmer self the keys.</h2>
+        <p>Install takes under a minute and runs entirely from your machine. No sign-up, no account, no tracking — just a schedule and a wall you can't casually climb.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#top">Get FocusGuard</a>
+          <a class="btn btn-ghost" href="#how">Read the docs</a>
+        </div>
+        <div class="install-note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" stroke="#aab2c5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          about:debugging → Load Temporary Add-on → select manifest.json (Zen / Firefox 115+)
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <a class="brand" href="#top">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.2 4 5.4v6.2c0 5 3.4 8.5 8 10.2 4.6-1.7 8-5.2 8-10.2V5.4L12 2.2Z" stroke="url(#lg)" stroke-width="1.6" fill="rgba(111,141,255,0.12)"/>
+          <path d="M9.2 11.8 11 13.6l3.8-3.9" stroke="url(#lg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        FocusGuard
+      </a>
+      <nav aria-label="Footer" style="display:flex;gap:18px;flex-wrap:wrap;">
+        <a href="#why">Why</a>
+        <a href="#how">How it works</a>
+        <a href="#gates">The gates</a>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+    <p class="foot-small">
+      FocusGuard is a local Manifest V3 extension for Zen Browser and Firefox 115+. It makes no network calls and stores everything in your browser. Temporary add-ons are removed when the browser restarts — re-load after each restart. There is no password recovery; losing it means removing the extension and clearing its storage.
+    </p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    "use strict";
+
+    // Mobile nav toggle
+    var toggle = document.getElementById("navToggle");
+    var cta = document.getElementById("navCta");
+    if (toggle && cta) {
+      toggle.addEventListener("click", function () {
+        var open = cta.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      cta.addEventListener("click", function (e) {
+        if (e.target.tagName === "A") {
+          cta.classList.remove("open");
+          toggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    // Scroll reveal
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var items = document.querySelectorAll(".reveal");
+    if (reduce || !("IntersectionObserver" in window)) {
+      items.forEach(function (el) { el.classList.add("in"); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -40px 0px" });
+    items.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>
