@@ -473,13 +473,70 @@
         if (applied) FG.ui.toast('Scheduled removal applied.', 'ok');
       });
 
-      // Settings mode: UNLOCKED by default for instant friction-free editing.
-      // Destructive actions (Disable Blocking / Deletions) maintain protection.
+      // Settings mode: Lock State & Controls
       if (mode === 'settings') {
-        root.dataset.unlocked = 'true';
+        function updateLockUI() {
+          var current = store.getCached();
+          var isLocked = !!current.isLocked;
+          var lockBanner = document.getElementById('fg-lock-banner');
+          var lockBtn = document.getElementById('fg-toggle-lock-btn');
+          var lockTitle = document.getElementById('fg-lock-title');
+          var lockDesc = document.getElementById('fg-lock-desc');
+          var form = document.getElementById('fg-form');
+
+          if (lockBanner) lockBanner.hidden = false;
+
+          if (isLocked) {
+            lockTitle.textContent = '🔒 Settings are LOCKED';
+            lockDesc.textContent = 'Time schedule and blocked sites are frozen to prevent cheating. To edit, pass the gate first.';
+            lockBtn.textContent = '🔓 Unlock Settings to Edit';
+            lockBtn.className = 'btn btn--ghost';
+            
+            // Disable all form inputs
+            Array.prototype.forEach.call(form.querySelectorAll('input, button:not(#fg-toggle-lock-btn):not(#fg-disable):not(#fg-reset)'), function (el) {
+              el.disabled = true;
+            });
+          } else {
+            lockTitle.textContent = '🔓 Settings are UNLOCKED';
+            lockDesc.textContent = 'You can edit time schedules and sites freely. When satisfied, click Lock.';
+            lockBtn.textContent = '🔒 Lock These Settings';
+            lockBtn.className = 'btn btn--primary';
+
+            // Enable all form inputs
+            Array.prototype.forEach.call(form.querySelectorAll('input, button'), function (el) {
+              el.disabled = false;
+            });
+          }
+        }
+
+        updateLockUI();
         wireSettingsAutoSave();
         renderStatus();
         renderPending();
+
+        var lockBtn = document.getElementById('fg-toggle-lock-btn');
+        if (lockBtn) {
+          lockBtn.addEventListener('click', function () {
+            var current = store.getCached();
+            if (!current.isLocked) {
+              // Lock it immediately
+              store.set({ isLocked: true }).then(function () {
+                FG.ui.toast('Settings LOCKED. Cheating protection active! 🔒', 'ok');
+                updateLockUI();
+              });
+            } else {
+              // Unlocking requires passing the gate!
+              FG.ui.runGateFlow().then(function (ok) {
+                if (ok) {
+                  store.set({ isLocked: false }).then(function () {
+                    FG.ui.toast('Settings UNLOCKED — you can now edit.', 'ok');
+                    updateLockUI();
+                  });
+                }
+              });
+            }
+          });
+        }
 
         var resetBtn = document.getElementById('fg-reset');
         if (resetBtn) {

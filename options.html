@@ -27,6 +27,20 @@
 
     <nav id="fg-stepper" class="fg-stepper" aria-label="Setup steps"></nav>
 
+    <!-- Lock Mode Banner & Controls -->
+    <section class="card" id="fg-lock-banner" style="border-color: rgba(111, 141, 255, 0.3); background: linear-gradient(180deg, rgba(111, 141, 255, 0.08), rgba(255, 255, 255, 0.02));">
+      <div class="card__head">
+        <span class="card__index" style="color: var(--accent); background: var(--accent-soft);">🔒</span>
+        <div class="card__heading">
+          <h2 id="fg-lock-title">Settings Lock State</h2>
+          <p id="fg-lock-desc" class="fg-hint">When locked, time schedule and sites cannot be altered on the fly.</p>
+        </div>
+      </div>
+      <div class="fg-inline" style="margin-top: 6px;">
+        <button type="button" id="fg-toggle-lock-btn" class="btn btn--primary">🔒 Lock These Settings</button>
+      </div>
+    </section>
+
   <form id="fg-form" autocomplete="off">
       <!-- Step 1 — Blocked sites -->
       <section class="card" data-step="1" aria-labelledby="fg-t1">
