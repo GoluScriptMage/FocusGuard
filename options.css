@@ -825,23 +825,6 @@ input[type="file"]::file-selector-button:hover { background: rgba(255, 255, 255,
 }
 
 /* ------------------------------------------------------------------ footer */
-  /* ----- locked entry view (settings mode) ----- */
-  #fg-locked { display: none; }
-  .card--lock {
-    border-color: rgba(111, 141, 255, 0.28);
-    background:
-      linear-gradient(180deg, rgba(111, 141, 255, 0.08), rgba(255, 255, 255, 0.012)),
-      var(--surface);
-  }
-  .card--lock .card__index {
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-color: rgba(111, 141, 255, 0.4);
-  }
-  /* settings mode: locked shows ONLY the lock card; unlocked shows the editor */
-  #fg-options[data-mode="settings"][data-unlocked="false"] #fg-locked { display: flex; }
-  #fg-options[data-mode="settings"][data-unlocked="false"] #fg-form { display: none; }
-  #fg-options[data-mode="settings"][data-unlocked="true"] #fg-locked { display: none; }
 
   .fg-footer {
     position: sticky;

@@ -33,27 +33,44 @@
   function inSchedule(schedule, now) {
     if (!schedule) return true;
 
+    var start = toMinutes(schedule.start);
+    var end = toMinutes(schedule.end);
+    // Fail open if parsing fails to avoid permanent lockouts
+    if (start === null || end === null) return false;
+
+    var cur = now.getHours() * 60 + now.getMinutes();
+    if (start === end) return false;
+
+    var isOvernight = start > end;
+    var matchesTime = false;
+    var activeDay = isoWeekday(now);
+
+    if (!isOvernight) {
+      matchesTime = cur >= start && cur < end;
+    } else {
+      if (cur >= start) {
+        matchesTime = true;
+      } else if (cur < end) {
+        matchesTime = true;
+        // Morning segment of overnight block: check yesterday's day rule
+        activeDay = activeDay === 1 ? 7 : activeDay - 1;
+      }
+    }
+
+    if (!matchesTime) return false;
+
     var days = schedule.days;
     if (Array.isArray(days)) {
       if (days.length === 0) return false;
-      var wd = isoWeekday(now);
       var ok = false;
       for (var i = 0; i < days.length; i++) {
         var d = Number(days[i]);
-        // tolerate 0 being used for Sunday
-        if (d === wd || (d === 0 && wd === 7)) { ok = true; break; }
+        if (d === activeDay || (d === 0 && activeDay === 7)) { ok = true; break; }
       }
       if (!ok) return false;
     }
 
-    var start = toMinutes(schedule.start);
-    var end = toMinutes(schedule.end);
-    if (start === null || end === null) return true; // malformed -> treat as always on
-    var cur = now.getHours() * 60 + now.getMinutes();
-    if (start === end) return false;
-    if (start < end) return cur >= start && cur < end;
-    // overnight window (e.g. 22:00 -> 06:00)
-    return cur >= start || cur < end;
+    return true;
   }
 
   function normalizePattern(pattern) {

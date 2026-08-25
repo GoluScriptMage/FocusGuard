@@ -27,22 +27,6 @@
 
     <nav id="fg-stepper" class="fg-stepper" aria-label="Setup steps"></nav>
 
-    <!-- Locked entry (settings mode only): two gated actions -->
-  <section class="card card--lock" id="fg-locked">
-    <div class="card__head">
-      <span class="card__index" aria-hidden="true">!</span>
-      <div class="card__heading">
-        <h2>Settings are protected</h2>
-        <p class="fg-hint">These settings keep you on track. To change them or turn blocking off, pass the gate first.</p>
-      </div>
-    </div>
-    <div id="fg-locked-status" class="fg-status">Blocking is ON.</div>
-    <div class="fg-inline">
-      <button type="button" id="fg-change" class="btn btn--primary">Change settings</button>
-      <button type="button" id="fg-disable-lock" class="btn btn--danger">Disable Blocking</button>
-    </div>
-  </section>
-
   <form id="fg-form" autocomplete="off">
       <!-- Step 1 — Blocked sites -->
       <section class="card" data-step="1" aria-labelledby="fg-t1">
@@ -205,6 +189,7 @@
 
         <div class="fg-inline">
           <button type="button" id="fg-disable" class="btn btn--danger">Disable Blocking</button>
+          <button type="button" id="fg-reset" class="btn btn--ghost" style="color: var(--danger); border-color: rgba(255,107,107,0.3);">Reset Memory (Factory Reset)</button>
         </div>
 
         <div id="fg-countdown-card" class="fg-countdown-card" hidden>

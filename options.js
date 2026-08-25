@@ -473,24 +473,25 @@
         if (applied) FG.ui.toast('Scheduled removal applied.', 'ok');
       });
 
-      // Settings mode: start LOCKED. The only actions shown are "Change settings"
-      // and "Disable Blocking", both of which require the 3-gate flow. Passing
-      // "Change settings" unlocks the editor for instant edits this session.
+      // Settings mode: UNLOCKED by default for instant friction-free editing.
+      // Destructive actions (Disable Blocking / Deletions) maintain protection.
       if (mode === 'settings') {
-        root.dataset.unlocked = 'false';
+        root.dataset.unlocked = 'true';
         wireSettingsAutoSave();
         renderStatus();
         renderPending();
-        document.getElementById('fg-change').addEventListener('click', function () {
-          FG.ui.runGateFlow().then(function (ok) {
-            if (ok) { root.dataset.unlocked = 'true'; FG.ui.toast('Settings unlocked — edit freely.', 'ok'); }
+
+        var resetBtn = document.getElementById('fg-reset');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            if (confirm('Are you sure you want to completely RESET FocusGuard to clean factory settings?')) {
+              store.reset().then(function () {
+                FG.ui.toast('Memory wiped. Restored factory defaults.', 'ok');
+                setTimeout(function () { location.reload(); }, 600);
+              });
+            }
           });
-        });
-        document.getElementById('fg-disable-lock').addEventListener('click', function () {
-          FG.ui.runDisableFlow().then(function (ok) {
-            if (ok) { FG.ui.toast('24-hour disable countdown started.', 'ok'); renderStatus(); }
-          });
-        });
+        }
       }
 
       // Keep status + pending countdowns live while the page is open.
@@ -805,15 +806,27 @@
     function saveSchedule() {
       if (!isValidHHMM(start.value) || !isValidHHMM(end.value)) {
         smsg.textContent = 'Enter a valid HH:MM time.';
+        smsg.className = 'fg-msg';
         return;
       }
-      smsg.textContent = '';
       var s = store.getCached();
       store.set({ schedule: { start: start.value, end: end.value, days: s.schedule.days } });
+      
+      var sMins = +start.value.split(':')[0] * 60 + +start.value.split(':')[1];
+      var eMins = +end.value.split(':')[0] * 60 + +end.value.split(':')[1];
+      if (sMins > eMins) {
+        smsg.textContent = 'Overnight schedule active: Blocked from ' + start.value + ' to ' + end.value + ' (next day).';
+        smsg.className = 'fg-msg fg-msg--info';
+      } else {
+        smsg.textContent = 'Active block: ' + start.value + ' to ' + end.value + '. Sites freely open after ' + end.value + '.';
+        smsg.className = 'fg-msg fg-msg--info';
+      }
       FG.ui.toast('Schedule saved.', 'ok');
     }
     start.addEventListener('change', saveSchedule);
     end.addEventListener('change', saveSchedule);
+    start.addEventListener('input', saveSchedule);
+    end.addEventListener('input', saveSchedule);
 
     var redirect = document.getElementById('fg-redirect');
     var rmsg = document.getElementById('fg-redirect-msg');
