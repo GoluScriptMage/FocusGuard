@@ -860,9 +860,19 @@
     var start = document.getElementById('fg-start');
     var end = document.getElementById('fg-end');
     var smsg = document.getElementById('fg-schedule-msg');
+    function format12h(hhmm) {
+      if (!hhmm) return '';
+      var parts = hhmm.split(':');
+      var h = parseInt(parts[0], 10);
+      var m = parts[1];
+      var ampm = h >= 12 ? 'PM' : 'AM';
+      var h12 = h % 12 || 12;
+      return h12 + ':' + m + ' ' + ampm;
+    }
+
     function saveSchedule() {
       if (!isValidHHMM(start.value) || !isValidHHMM(end.value)) {
-        smsg.textContent = 'Enter a valid HH:MM time.';
+        smsg.textContent = 'Enter a valid time.';
         smsg.className = 'fg-msg';
         return;
       }
@@ -871,14 +881,17 @@
       
       var sMins = +start.value.split(':')[0] * 60 + +start.value.split(':')[1];
       var eMins = +end.value.split(':')[0] * 60 + +end.value.split(':')[1];
+      var s12 = format12h(start.value);
+      var e12 = format12h(end.value);
+
       if (sMins > eMins) {
-        smsg.textContent = 'Overnight schedule active: Blocked from ' + start.value + ' to ' + end.value + ' (next day).';
+        smsg.textContent = '🌙 Overnight window: Blocked from ' + s12 + ' (' + start.value + ') to ' + e12 + ' (' + end.value + ' next day).';
         smsg.className = 'fg-msg fg-msg--info';
       } else {
-        smsg.textContent = 'Active block: ' + start.value + ' to ' + end.value + '. Sites freely open after ' + end.value + '.';
+        smsg.textContent = '☀️ Day block: Blocked from ' + s12 + ' to ' + e12 + '. Sites freely open after ' + e12 + '!';
         smsg.className = 'fg-msg fg-msg--info';
       }
-      FG.ui.toast('Schedule saved.', 'ok');
+      FG.ui.toast('Schedule saved (' + s12 + ' to ' + e12 + ').', 'ok');
     }
     start.addEventListener('change', saveSchedule);
     end.addEventListener('change', saveSchedule);
